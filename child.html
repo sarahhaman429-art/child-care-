@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Childcare Management System</title>
+  <link rel="stylesheet" href="style child.css">
+  <style>
+    .error-msg {
+      color: #dc2626;
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .suggest-wrap {
+      position: relative;
+    }
+    .suggest-box {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      max-height: 180px;
+      overflow-y: auto;
+      z-index: 50;
+      margin-top: 4px;
+    }
+    .suggest-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #111827;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .suggest-item:last-child {
+      border-bottom: none;
+    }
+    .suggest-item:hover {
+      background: #f3f4f6;
+    }
+    .suggest-sub {
+      font-size: 11px;
+      color: #6b7280;
+    }
+    .info-banner {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+    .info-banner h4 {
+      margin: 0 0 6px 0;
+      color: #166534;
+    }
+    .info-banner p {
+      margin: 4px 0;
+      font-size: 13px;
+      color: #14532d;
+    }
+    .payment-alert-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      color: #991b1b;
+    }
+    .payment-alert-banner h4 {
+      margin: 0 0 6px 0;
+      color: #991b1b;
+    }
+    .price-badge-input {
+      background: #f3f4f6;
+      font-weight: 700;
+      color: #111827;
+      cursor: default;
+    }
+    .meal-photo {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #f3f4f6;
+    }
+    .meal-thumb {
+      width: 64px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .preset-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .preset-card:hover, .preset-card.selected {
+      border-color: #2563eb;
+      transform: translateY(-2px);
+    }
+    .allergy-alert-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      color: #92400e;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body data-role="">
+
+<!-- =========================== LOGIN =========================== -->
+<div id="login" class="login">
+  <form class="login-box" onsubmit="login(event)">
+    <div class="logo">🧸</div>
+    <h1>Childcare System</h1>
+    <p>Sign in to continue</p>
+
+    <div class="field">
+      <label for="roleSelect">Sign in as</label>
+      <select id="roleSelect" onchange="clearError(); loadLoginSuggestions(); renderSuggestions();">
+        <option value="admin">Admin / Manager</option>
+        <option value="caregiver">Caregiver / Teacher</option>
+        <option value="parents">Parents</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="usernameInput">Username / Name</label>
+      <div class="suggest-wrap">
+        <input
+          id="usernameInput"
+          type="text"
+          placeholder="Type a name..."
+          autocomplete="off"
+          onfocus="renderSuggestions()"
+          oninput="clearError(); renderSuggestions();"
+          required
+        >
+        <div id="suggestionsBox" class="suggest-box hidden"></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="passwordInput">Password</label>
+      <input id="passwordInput" type="password" placeholder="Enter password" required>
+      <div id="loginError" class="error-msg hidden"></div>
+    </div>
+
+    <button type="submit" class="btn btn-block">Sign in</button>
+  </form>
+</div>
+
+<!-- ============================ APP ============================ -->
+<div id="app" class="app hidden">
+
+  <!-- ---------- Sidebar (one menu per role) ---------- -->
+  <aside class="sidebar">
+    <div class="brand">🧸 Childcare System</div>
+
+    <!-- ADMIN MENU -->
+    <nav class="menu-admin">
+      <a data-page="a-dash">Dashboard</a>
+      <a data-page="a-children">Children</a>
+      <a data-page="a-guardians">Parents</a>
+      <a data-page="a-classrooms">Classrooms</a>
+      <a data-page="a-meals">Children Meals</a>
+      <a data-page="a-reports">Reports &amp; Reviews</a>
+      <a data-page="a-login-logs">Login Logs</a>
+      <a data-page="a-invoices">Invoices &amp; Payments</a>
+    </nav>
+
+    <!-- CAREGIVER MENU -->
+    <nav class="menu-caregiver">
+      <a data-page="c-profile">My Profile &amp; Classrooms</a>
+      <a data-page="c-roster">Students</a>
+      <a data-page="c-meals">Daily Meals</a>
+      <a data-page="c-report">Daily Report</a>
+      <a data-page="c-attendance">Attendance</a>
+    </nav>
+
+    <!-- PARENT MENU -->
+    <nav class="menu-guardian">
+      <a data-page="g-register">Parent &amp; Child Info</a>
+      <a data-page="g-children">My Children</a>
+      <a data-page="g-meals">Children Meals</a>
+      <a data-page="g-review">Caregiver Review</a>
+      <a data-page="g-reports">Daily Reports</a>
+      <a data-page="g-attendance">Attendance</a>
+      <a data-page="g-invoices">Invoices &amp; Payment</a>
+    </nav>
+
+    <a class="logout" onclick="logout()">⎋ Log out</a>
+  </aside>
+
+  <!-- ---------- Main area ---------- -->
+  <div class="main">
+    <header class="topbar">
+      <h2 id="pageTitle">Dashboard</h2>
+      <span class="user-chip" id="userChip">Admin</span>
+    </header>
+
+    <div class="content">
+
+      <!-- ================= ADMIN: Dashboard ================= -->
+      <section class="page" id="a-dash">
+        <div class="stats">
+          <div class="stat"><div class="num" id="dashChildrenNum">0</div><div class="lbl">Children enrolled</div></div>
+          <div class="stat"><div class="num" id="dashStaffNum">0</div><div class="lbl">Caregivers &amp; Staff</div></div>
+          <div class="stat warn"><div class="num" id="dashPresentNum">0</div><div class="lbl">Present today</div></div>
+          <div class="stat danger"><div class="num" id="dashUnpaidNum">0</div><div class="lbl">Overdue / Partial invoices</div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Today's attendance</h3>
+            <div class="table-wrap">
+              <table id="dashAttendanceTable">
+                <tr><th>Parent &amp; Child</th><th>Check-in</th><th>Check-out</th><th>Payment Status</th></tr>
+                <tr><td colspan="4">No attendance recorded today.</td></tr>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Overdue invoices (Parents)</h3>
+            <div class="table-wrap">
+              <table id="dashOverdueTable">
+                <tr><th>Parent &amp; Child</th><th>Total / Paid</th><th>Remaining</th><th>Status</th></tr>
+                <tr><td colspan="4">No overdue invoices.</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Children ================= -->
+      <section class="page" id="a-children">
+        <div class="panel">
+          <h3>Registered Children</h3>
+          <div class="toolbar">
+            <input id="childSearchInput" type="text" placeholder="Search children..." oninput="loadChildren()">
+            <div class="spacer"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Parent (FK)</th><th>Classroom</th><th>Price</th><th>Today's Attendance</th><th>Payment Status</th><th>Caregiver</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="childrenTableBody">
+                <tr><td colspan="9">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" id="adminChildEditForm" style="display:none">
+          <h3 id="adminChildFormTitle">Edit child</h3>
+          <input type="hidden" id="adminChildEditId">
+          <div class="form-grid">
+            <div class="field"><label for="acFullName">Full name</label><input id="acFullName" type="text" required></div>
+            <div class="field"><label for="acBirthDate">Birth date</label><input id="acBirthDate" type="date"></div>
+            <div class="field"><label for="acGender">Gender</label><select id="acGender"><option value="M">M</option><option value="F">F</option></select></div>
+            <div class="field"><label for="acBloodType">Blood type</label><select id="acBloodType"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+            <div class="field"><label for="acAllergies">Allergies</label><input id="acAllergies" type="text"></div>
+            <div class="field"><label for="acClassroom">Classroom</label><select id="acClassroom"></select></div>
+            <div class="field"><label for="acCaregiverSelect">Caregiver</label><select id="acCaregiverSelect"></select></div>
+            <div class="field"><label for="acParentSelect">Parent</label><select id="acParentSelect"></select></div>
+            <div class="field"><label for="acStatus">Status</label><select id="acStatus"><option value="active">active</option><option value="left">left</option></select></div>
+          </div>
+          <div class="field" style="margin-top:14px"><label for="acMedicalNotes">Medical notes</label><textarea id="acMedicalNotes"></textarea></div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveAdminChildEdit()">Update</button>
+            <button type="button" class="btn btn-light" onclick="cancelAdminChildEdit()">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Parents ================= -->
+      <section class="page" id="a-guardians">
+        <div class="panel">
+          <h3>Registered Parents</h3>
+          <div class="toolbar">
+            <input id="guardianSearchInput" type="text" placeholder="Search parents..." oninput="loadGuardians()">
+            <div class="spacer"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Linked Children &amp; Dues</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="guardiansTableBody"><tr><td colspan="7">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" id="adminGuardianEditForm" style="display:none">
+          <h3 id="guardianFormTitle">Edit Parent</h3>
+          <input type="hidden" id="guardianEditId">
+          <div class="form-grid">
+            <div class="field"><label for="gFullName">Full name</label><input id="gFullName" type="text"></div>
+            <div class="field"><label for="gPhone">Phone</label><input id="gPhone" type="text"></div>
+            <div class="field"><label for="gEmail">Email</label><input id="gEmail" type="email"></div>
+            <div class="field"><label for="gAddress">Address</label><input id="gAddress" type="text"></div>
+            <div class="field"><label for="gChildren">Children names</label><input id="gChildren" type="text" readonly></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveAdminGuardianEdit()">Update Parent</button>
+            <button type="button" class="btn btn-light" onclick="cancelAdminGuardianEdit()">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Classrooms & Pricing ================= -->
+      <section class="page" id="a-classrooms">
+        <div class="panel">
+          <h3>Add Classroom &amp; Price</h3>
+          <div class="form-grid">
+            <div class="field"><label for="rName">Classroom Name</label><input id="rName" type="text" placeholder="e.g. Sunshine"></div>
+            <div class="field"><label for="rAgeGroup">Age Group</label><input id="rAgeGroup" type="text" placeholder="e.g. 1–2 years"></div>
+            <div class="field"><label for="rCapacity">Capacity</label><input id="rCapacity" type="number" min="1" value="12"></div>
+            <div class="field"><label for="rPrice">Classroom Price</label><input id="rPrice" type="number" min="0" step="0.01" placeholder="e.g. 2000"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveClassroomByAdmin()">Add Classroom</button>
+          </div>
+        </div>
+
+        <div class="cards" id="classroomsCards" style="margin-top:20px"></div>
+      </section>
+
+      <!-- ================= ADMIN: Children Meals (Photo Meals + Per-Child Allergy Check) ================= -->
+      <section class="page" id="a-meals">
+        <div class="panel">
+          <h3>Choose Meal Photo &amp; Add Meal Option</h3>
+          <p class="sub">Meals are shown with photos and checked individually against each child's allergies (not locked to a whole classroom).</p>
+
+          <div class="field">
+            <label>Photo Meal Presets (Click to fill)</label>
+            <div class="preset-grid" id="mealPhotoPresets"></div>
+          </div>
+
+          <div class="form-grid" style="margin-top:16px">
+            <div class="field"><label for="mealTitle">Meal Name</label><input id="mealTitle" type="text" placeholder="e.g. Fruit & Yogurt Bowl"></div>
+            <div class="field">
+              <label for="mealType">Meal Type</label>
+              <select id="mealType">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+            <div class="field"><label for="mealDate">Date</label><input id="mealDate" type="date"></div>
+            <div class="field"><label for="mealPhotoUrl">Meal Image URL</label><input id="mealPhotoUrl" type="text" placeholder="https://..."></div>
+            <div class="field"><label for="mealAllergens">Contains / Allergens</label><input id="mealAllergens" type="text" placeholder="e.g. dairy, eggs, nuts, gluten or none"></div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="mealIngredients">Ingredients &amp; Notes</label>
+            <textarea id="mealIngredients" placeholder="List ingredients clearly so allergy matching works accurately..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="addChildMeal()">Save Meal Option</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Classroom Children &amp; Their Allergies</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="adminRosterClassroomFilter">Inspect Classroom Children</label>
+              <select id="adminRosterClassroomFilter" onchange="renderAdminClassroomAllergies()"></select>
+            </div>
+          </div>
+          <div id="adminClassroomAllergiesList" style="margin-top:12px"></div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Assign Safe Meal Choices to a Specific Child</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="assignMealChildSelect">Select Child</label>
+              <select id="assignMealChildSelect" onchange="renderChildMealEligibility()"></select>
+            </div>
+            <div class="field">
+              <label for="assignMealSelect">Safe Meal Options for This Child</label>
+              <select id="assignMealSelect"></select>
+            </div>
+          </div>
+          <div id="adminChildAllergyStatus" class="allergy-alert-box"></div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="assignMealToChild('admin')">Assign Selected Meal to Child</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Scheduled Meal Photos &amp; Allergy Info</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Photo</th><th>Date</th><th>Type</th><th>Meal &amp; Ingredients</th><th>Allergens</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="adminMealsTableBody">
+                <tr><td colspan="6">No meals added yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Reports & Caregiver Reviews ================= -->
+      <section class="page" id="a-reports">
+        <div class="two-col">
+          <div class="panel">
+            <h3>Caregiver Daily Reports</h3>
+            <div id="adminReportsList"><p>Loading...</p></div>
+          </div>
+          <div class="panel">
+            <h3>Parents' Reviews on Caregivers</h3>
+            <div id="adminReviewsList"><p>No reviews yet.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Login Logs ================= -->
+      <section class="page" id="a-login-logs">
+        <div class="panel">
+          <h3>System Login Activity</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>User / Name</th><th>Role</th><th>Status</th></tr>
+              </thead>
+              <tbody id="adminLoginLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: Invoices & Payments ================= -->
+      <section class="page" id="a-invoices">
+        <div class="panel">
+          <div class="toolbar">
+            <button type="button" class="btn" onclick="generateInvoices()">Generate this month's invoices</button>
+            <button type="button" class="btn btn-danger" onclick="clearAllBillingData()">Clear all billing data</button>
+          </div>
+          <div class="table-wrap">
+            <table id="adminInvoicesTable">
+              <tr><th>Parent &amp; Child</th><th>Attendance</th><th>Total Price</th><th>Paid</th><th>Remaining</th><th>Status</th></tr>
+              <tr><td colspan="6">No invoices yet.</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Record a payment</h3>
+          <div class="form-grid">
+            <div class="field"><label for="adminInvoiceSelect">Parent &amp; Child</label><select id="adminInvoiceSelect"></select></div>
+            <div class="field"><label for="adminPayAmount">Amount</label><input id="adminPayAmount" type="number" step="0.01" placeholder="0.00"></div>
+            <div class="field"><label for="adminPayMethod">Method</label><select id="adminPayMethod"><option>cash</option><option>card</option><option>transfer</option></select></div>
+          </div>
+          <div class="form-actions"><button type="button" class="btn" onclick="recordPayment()">Record payment</button></div>
+        </div>
+      </section>
+
+      <!-- ================= CAREGIVER: Profile & Classrooms ================= -->
+      <section class="page" id="c-profile">
+        <div class="panel">
+          <h3>My Caregiver Profile &amp; Classroom Selection</h3>
+          <p class="sub" style="margin-bottom:14px">Your profile, qualifications, and selected classroom are visible to parents when registering their children.</p>
+          <div class="form-grid">
+            <div class="field"><label for="cgFullName">Full Name</label><input id="cgFullName" type="text" placeholder="Caregiver full name"></div>
+            <div class="field"><label for="cgPhone">Phone</label><input id="cgPhone" type="text" placeholder="010..."></div>
+            <div class="field">
+              <label for="cgClassroomSelect">Assigned Classroom (from Admin)</label>
+              <select id="cgClassroomSelect"></select>
+            </div>
+            <div class="field">
+              <label for="cgShift">Shift</label>
+              <select id="cgShift"><option>Morning</option><option>Evening</option></select>
+            </div>
+            <div class="field"><label for="cgExperience">Experience / Specialization</label><input id="cgExperience" type="text" placeholder="e.g. 5 years Early Childhood Education"></div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="cgBio">About Me &amp; Teaching Style (shown to Parents)</label>
+            <textarea id="cgBio" placeholder="Write about how you care for children, activities, and approach..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveCaregiverProfile()">Save Profile &amp; Classroom</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Available Classrooms</h3>
+          <div class="cards" id="caregiverClassroomsList"></div>
+        </div>
+      </section>
+
+      <!-- ================= CAREGIVER: Students List ================= -->
+      <section class="page" id="c-roster">
+        <div class="panel">
+          <div class="toolbar">
+            <h3 style="margin:0">Students in My Classroom</h3>
+            <div class="spacer"></div>
+            <select id="cgRosterFilter" onchange="loadCaregiverStudents()">
+              <option value="mine">My Classroom Students</option>
+              <option value="all">All Childcare Students</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="margin-top:14px">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Child Name</th><th>Parent</th><th>Classroom</th><th>Allergies</th><th>Medical Notes</th><th>Status</th></tr>
+              </thead>
+              <tbody id="caregiverStudentsBody">
+                <tr><td colspan="7">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CAREGIVER: Daily Meals (Per-Child Allergy Options & Intake) ================= -->
+      <section class="page" id="c-meals">
+        <div class="panel">
+          <h3>Select Child &amp; Choose Allergy-Safe Meal</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cgMealChildSelect">Child (ID &amp; Name)</label>
+              <select id="cgMealChildSelect" onchange="renderCaregiverChildMealOptions()"></select>
+            </div>
+            <div class="field">
+              <label for="cgMealSelect">Available Safe Meals for Child</label>
+              <select id="cgMealSelect"></select>
+            </div>
+            <div class="field">
+              <label for="cgMealStatus">Intake Status</label>
+              <select id="cgMealStatus">
+                <option value="Ate all">Ate all</option>
+                <option value="Partial">Partial</option>
+                <option value="Refused">Refused</option>
+              </select>
+            </div>
+            <div class="field"><label for="cgMealNote">Note</label><input id="cgMealNote" type="text" placeholder="Optional note..."></div>
+          </div>
+
+          <div id="cgChildAllergyInfo" class="allergy-alert-box"></div>
+
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="assignMealToChild('caregiver')">Assign Meal to Child</button>
+            <button type="button" class="btn btn-light" onclick="recordChildMealIntake()">Save Intake</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Record Meal by Child ID</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="mealChildIdInput">Child ID</label>
+              <input id="mealChildIdInput" type="number" min="1" placeholder="Enter Child ID e.g. 1" oninput="syncChildByIdInput()">
+            </div>
+            <div class="field">
+              <label for="mealRecordNameInput">Meal Name</label>
+              <select id="mealRecordNameInput"></select>
+            </div>
+            <div class="field">
+              <label for="mealCompletedAllSelect">Finished All?</label>
+              <select id="mealCompletedAllSelect">
+                <option value="true">Yes (Completed All)</option>
+                <option value="false">No (Not Completed All)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveChildMealToDb()">Save to Database</button>
+          </div>
+
+          <div class="table-wrap" style="margin-top:16px">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Child ID</th><th>Child Name</th><th>Meal</th><th>Finished All</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="dbChildMealsTableBody">
+                <tr><td colspan="6">No meal records yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Classroom Children &amp; Allergies Reference</h3>
+          <div id="caregiverClassroomKidsAllergies"></div>
+        </div>
+      </section>
+
+      <!-- ================= CAREGIVER: Daily report ================= -->
+      <section class="page" id="c-report">
+        <div class="panel">
+          <h3>Write daily report</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="repChildSelect">Child</label>
+              <select id="repChildSelect"></select>
+            </div>
+            <div class="field"><label for="repDate">Date</label><input id="repDate" type="date"></div>
+            <div class="field"><label for="repMeals">Meals</label><input id="repMeals" type="text" placeholder="e.g. Ate all lunch"></div>
+            <div class="field"><label for="repNap">Nap (minutes)</label><input id="repNap" type="number" min="0" value="0"></div>
+            <div class="field">
+              <label for="repMood">Mood</label>
+              <select id="repMood">
+                <option value="happy">happy</option>
+                <option value="calm">calm</option>
+                <option value="tired">tired</option>
+                <option value="upset">upset</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="repNotes">Notes</label>
+            <textarea id="repNotes" placeholder="Anything the parents or admin should know..."></textarea>
+          </div>
+          <div class="form-actions"><button type="button" class="btn" onclick="saveDailyReport()">Save report</button></div>
+        </div>
+      </section>
+
+      <!-- ================= CAREGIVER: Attendance ================= -->
+      <section class="page" id="c-attendance">
+        <div class="panel">
+          <h3>Check-in / Check-out</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="attChildSelect">Child</label>
+              <select id="attChildSelect"></select>
+            </div>
+            <div class="field">
+              <label for="attPickedUpBy">Picked up by (authorized only)</label>
+              <input id="attPickedUpBy" type="text" placeholder="e.g. Father / Mother">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="checkInChild()">Check-in</button>
+            <button type="button" class="btn btn-light" onclick="checkOutChild()">Check-out</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Today's attendance</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Parent &amp; Child</th><th>Check-in</th><th>Check-out</th><th>Picked up by</th><th>Status</th><th>Payment on Check-out</th></tr>
+              </thead>
+              <tbody id="caregiverAttendanceBody"><tr><td colspan="6">No attendance recorded yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: Parent Info + Child Info + Classroom Price + Pay on Registration ================= -->
+      <section class="page" id="g-register">
+        <div class="panel">
+          <h3>Parent Information</h3>
+          <input type="hidden" id="myParentId">
+          <div class="form-grid">
+            <div class="field"><label for="pFullName">Parent Full Name</label><input id="pFullName" type="text" placeholder="Enter your full name" required></div>
+            <div class="field"><label for="pPhone">Phone</label><input id="pPhone" type="text" placeholder="e.g. 01001234567"></div>
+            <div class="field"><label for="pEmail">Email</label><input id="pEmail" type="email" placeholder="name@example.com"></div>
+            <div class="field"><label for="pAddress">Address</label><input id="pAddress" type="text" placeholder="Home address"></div>
+          </div>
+
+          <hr style="margin:20px 0; border:none; border-top:1px solid #e5e7eb;">
+
+          <h3>Child Information, Classroom Price &amp; Caregiver</h3>
+          <div class="form-grid">
+            <div class="field"><label for="pcFullName">Child Full Name</label><input id="pcFullName" type="text" placeholder="Enter child full name" required></div>
+            <div class="field"><label for="pcBirthDate">Birth Date</label><input id="pcBirthDate" type="date"></div>
+            <div class="field"><label for="pcGender">Gender</label><select id="pcGender"><option value="M">M</option><option value="F">F</option></select></div>
+            <div class="field"><label for="pcBloodType">Blood Type</label><select id="pcBloodType"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+            <div class="field"><label for="pcAllergies">Allergies</label><input id="pcAllergies" type="text" placeholder="e.g. Peanuts or None"></div>
+            <div class="field">
+              <label for="pcClassroom">Classroom</label>
+              <select id="pcClassroom" onchange="onClassroomSelectedForParent()"></select>
+            </div>
+            <div class="field">
+              <label for="pcClassroomPrice">Total Classroom Price (Auto)</label>
+              <input id="pcClassroomPrice" type="text" class="price-badge-input" readonly value="0.00">
+            </div>
+            <div class="field">
+              <label for="pcCaregiverSelect">Choose Caregiver</label>
+              <select id="pcCaregiverSelect" onchange="updateSelectedCaregiverPreview()"></select>
+            </div>
+          </div>
+
+          <hr style="margin:20px 0; border:none; border-top:1px solid #e5e7eb;">
+
+          <h3>Payment Option During Registration</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="regPaymentOption">When to Pay</label>
+              <select id="regPaymentOption" onchange="toggleRegistrationPaymentFields(); updateSelectedCaregiverPreview();">
+                <option value="now">Pay During Registration (Full or Partial)</option>
+                <option value="later">Pay Later / Upon Check-out</option>
+              </select>
+            </div>
+            <div class="field" id="regPayAmountWrap">
+              <label for="regPayAmount">Paid Amount Now</label>
+              <input id="regPayAmount" type="number" step="0.01" min="0" placeholder="0.00" oninput="updateSelectedCaregiverPreview()">
+            </div>
+            <div class="field" id="regPayMethodWrap">
+              <label for="regPayMethod">Payment Method</label>
+              <select id="regPayMethod">
+                <option value="card">card</option>
+                <option value="transfer">transfer</option>
+                <option value="cash">cash</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="caregiverSelectionPreview" class="info-banner">
+            <h4>Selected Classroom, Payment Breakdown &amp; Caregiver</h4>
+            <p>Choose a classroom to see its price automatically and view caregiver details.</p>
+          </div>
+
+          <div class="field" style="margin-top:14px"><label for="pcMedicalNotes">Medical Notes</label><textarea id="pcMedicalNotes" placeholder="Any medical details..."></textarea></div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveParentAndChildRegistration()">Save &amp; Send to Admin</button>
+            <button type="button" class="btn btn-light" onclick="clearParentChildForm()">Clear Child Fields</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: My Children ================= -->
+      <section class="page" id="g-children">
+        <div class="cards" id="guardianChildrenCards"></div>
+      </section>
+
+      <!-- ================= PARENTS: Children Meals ================= -->
+      <section class="page" id="g-meals">
+        <div class="panel">
+          <h3>My Children's Meals, Allergy Safety &amp; Intake</h3>
+          <div id="parentMealsList"><p>No meal records yet.</p></div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: Review Caregiver ================= -->
+      <section class="page" id="g-review">
+        <div class="panel">
+          <h3>Write a Review / Feedback on Caregiver</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="revCaregiverSelect">Select Caregiver</label>
+              <select id="revCaregiverSelect"></select>
+            </div>
+            <div class="field">
+              <label for="revChildSelect">Regarding Child</label>
+              <select id="revChildSelect"></select>
+            </div>
+            <div class="field">
+              <label for="revRating">Rating</label>
+              <select id="revRating">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5 - Excellent)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5 - Very Good)</option>
+                <option value="3">⭐⭐⭐ (3/5 - Good)</option>
+                <option value="2">⭐⭐ (2/5 - Needs Improvement)</option>
+                <option value="1">⭐ (1/5 - Poor)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="revComment">Your Feedback / Review</label>
+            <textarea id="revComment" placeholder="Share your experience with how the caregiver treats your child..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="submitCaregiverReview()">Submit Review</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Caregivers &amp; Recent Reviews</h3>
+          <div id="parentCaregiverReviewsList"></div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: Daily Reports ================= -->
+      <section class="page" id="g-reports">
+        <div class="panel">
+          <h3>Daily Reports for My Children</h3>
+          <div id="guardianReportsList"><p>Loading...</p></div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: Attendance + Checkout Payment & Review ================= -->
+      <section class="page" id="g-attendance">
+        <div id="checkoutPaymentAlert" class="payment-alert-banner" style="display:none"></div>
+
+        <div class="panel">
+          <h3>My Children's Attendance &amp; Payment Status</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Parent &amp; Child</th><th>Check-in</th><th>Check-out</th><th>Payment Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="guardianAttendanceBody"><tr><td colspan="6">No attendance records yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" id="checkoutReviewBox" style="display:none; margin-top:20px">
+          <h3 id="checkoutReviewTitle">Write Check-out Review for Caregiver</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="coRevCaregiver">Caregiver</label>
+              <input id="coRevCaregiver" type="text" readonly>
+            </div>
+            <div class="field">
+              <label for="coRevChild">Child</label>
+              <input id="coRevChild" type="text" readonly>
+            </div>
+            <div class="field">
+              <label for="coRevRating">Rating</label>
+              <select id="coRevRating">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5 - Excellent)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5 - Very Good)</option>
+                <option value="3">⭐⭐⭐ (3/5 - Good)</option>
+                <option value="2">⭐⭐ (2/5 - Needs Improvement)</option>
+                <option value="1">⭐ (1/5 - Poor)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="coRevComment">How was your child's day &amp; check-out experience?</label>
+            <textarea id="coRevComment" placeholder="Write your review about the caregiver..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="saveCheckoutReview()">Submit Review</button>
+            <button type="button" class="btn btn-light" onclick="document.getElementById('checkoutReviewBox').style.display='none'">Close</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PARENTS: Invoices & Payment ================= -->
+      <section class="page" id="g-invoices">
+        <div id="parentDueBanner" class="payment-alert-banner" style="display:none"></div>
+
+        <div class="panel">
+          <h3>My Invoices</h3>
+          <div class="table-wrap"><table>
+            <tr><th>Parent &amp; Child</th><th>Attendance</th><th>Total Price</th><th>Paid</th><th>Remaining</th><th>Due date</th><th>Status</th></tr>
+            <tr><td colspan="7">No invoices yet.</td></tr>
+          </table></div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <h3>Pay Invoice</h3>
+          <div class="form-grid">
+            <div class="field"><label for="parentInvoiceSelect">Select Unpaid / Partial Invoice</label><select id="parentInvoiceSelect"></select></div>
+            <div class="field"><label for="parentPayAmount">Payment Amount</label><input id="parentPayAmount" type="number" step="0.01" placeholder="0.00"></div>
+            <div class="field"><label for="parentPayMethod">Payment Method</label><select id="parentPayMethod"><option>card</option><option>transfer</option><option>cash</option></select></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" onclick="payInvoiceByParent()">Pay Now</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const firstPage = { admin: "a-dash", caregiver: "c-profile", parents: "g-register" };
+  const roleName  = { admin: "Admin / Manager", caregiver: "Caregiver / Teacher", parents: "Parents" };
+  const API_BASE = "https://childcareapi.tryasp.net/api";
+  const CHILD_MEALS_ENDPOINT = `${API_BASE}/childmeals`;
+
+  const MEAL_PHOTO_PRESETS = [
+    {
+      title: "Fruit & Toast Breakfast",
+      mealType: "Breakfast",
+      photo: "https://alimmenta.com/wp-content/uploads/2026/09/desayunos-infantiles-tostada-forma-pez-fruta-banda-1.webp",
+      allergens: "gluten",
+      ingredients: "Whole grain toast, fresh sliced fruit, oats"
+    },
+    {
+      title: "Chicken, Rice & Veggies Bowl",
+      mealType: "Lunch",
+      photo: "https://www.superhealthykids.com/wp-content/uploads/2023/02/chicken-stir-fry-8-1200x1800.jpg",
+      allergens: "none",
+      ingredients: "Grilled chicken breast, steamed rice, broccoli, carrots"
+    },
+    {
+      title: "Yogurt, Berry & Nut Snack",
+      mealType: "Snack",
+      photo: "https://nourash.com/wp-content/uploads/2026/06/healthy-snacks-for-kids-that-keep-kids-full-768x1024.jpeg",
+      allergens: "dairy, nuts",
+      ingredients: "Greek yogurt, strawberries, crushed almonds"
+    }
+  ];
+
+  let loginUsersCache = [];
+  let classroomsCache = [];
+  let caregiversCache = [];
+  let parentsCache    = [];
+  let childrenCache   = [];
+  let invoicesCache   = [];
+  let attendanceCache = [];
+  let dbChildMealsCache = [];
+
+  const STORAGE_KEYS = {
+    caregiverProfiles: "dc_caregiver_profiles_v2",
+    caregiverReviews:  "dc_caregiver_reviews_v2",
+    loginLogs:         "dc_login_logs_v2",
+    classrooms:        "dc_classrooms_v1",
+    classroomPrices:   "dc_classroom_prices_v1",
+    childCaregivers:   "dc_child_caregivers_v2",
+    billingRecords:    "dc_billing_records_v2",
+    checkoutDue:       "dc_checkout_due_v2",
+    mealsPlan:         "dc_meals_plan_v2",
+    mealIntakes:       "dc_meal_intakes_v2",
+    childMealChoices:  "dc_child_meal_choices_v1",
+    dbChildMealsFallback: "dc_db_child_meals_fallback_v1"
+  };
+
+  function getLocalJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function setLocalJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {}
+  }
+
+  function wipeOldBillingKeysOnStart() {
+    [
+      "dc_child_prices_v1",
+      "dc_checkout_due_v1",
+      "dc_billing_records_v1"
+    ].forEach(k => {
+      try { localStorage.removeItem(k); } catch {}
+    });
+  }
+
+  function clearAllBillingData() {
+    setLocalJson(STORAGE_KEYS.billingRecords, {});
+    setLocalJson(STORAGE_KEYS.checkoutDue, {});
+    invoicesCache = [];
+    loadDashboard();
+    loadInvoices();
+    loadAttendance();
+    alert("Invoices and payment records cleared while keeping classrooms and their prices intact.");
+  }
+
+  function normalizeRole(r) {
+    const val = String(r || "").trim().toLowerCase();
+    if (val === "guardian" || val === "parent" || val === "parents") return "parents";
+    if (val === "teacher" || val === "caregiver") return "caregiver";
+    if (val === "manager" || val === "admin") return "admin";
+    return val;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function formatMoney(num) {
+    return (Number(num) || 0).toFixed(2);
+  }
+
+  function clearError() {
+    const err = document.getElementById("loginError");
+    err.textContent = "";
+    err.classList.add("hidden");
+  }
+
+  function showError(message) {
+    const err = document.getElementById("loginError");
+    err.textContent = message;
+    err.classList.remove("hidden");
+  }
+
+  // ==================== CLASSROOM PRICING & BILLING HELPERS ====================
+  function getClassroomPrice(classroomName) {
+    if (!classroomName) return 0;
+    const pricesMap = getLocalJson(STORAGE_KEYS.classroomPrices, {});
+    const key = String(classroomName).trim().toLowerCase();
+    if (pricesMap[key] !== undefined && pricesMap[key] !== null && pricesMap[key] !== "") {
+      return Number(pricesMap[key]) || 0;
+    }
+    const room = classroomsCache.find(r => String(r.name || "").trim().toLowerCase() === key);
+    return Number(room?.price ?? room?.Price ?? room?.monthlyFee ?? room?.fee ?? 0) || 0;
+  }
+
+  function saveClassroomPrice(classroomName, price) {
+    if (!classroomName) return;
+    const pricesMap = getLocalJson(STORAGE_KEYS.classroomPrices, {});
+    pricesMap[String(classroomName).trim().toLowerCase()] = Number(price) || 0;
+    setLocalJson(STORAGE_KEYS.classroomPrices, pricesMap);
+  }
+
+  function upsertBillingRecord(childName, parentName, totalPrice, paidAmount, method = "card", dueDate = "") {
+    if (!childName) return;
+    const key = String(childName).trim().toLowerCase();
+    const map = getLocalJson(STORAGE_KEYS.billingRecords, {});
+    const existing = map[key];
+
+    const total = totalPrice !== undefined && totalPrice !== null
+      ? Number(totalPrice) || 0
+      : (existing ? Number(existing.totalPrice) || 0 : 0);
+
+    const paid = Number(paidAmount) || 0;
+    const remaining = Math.max(0, total - paid);
+
+    let paymentType = "Unpaid";
+    if (total > 0 && remaining <= 0) {
+      paymentType = "Paid";
+    } else if (paid > 0 && remaining > 0) {
+      paymentType = "Partial";
+    }
+
+    map[key] = {
+      childName: existing?.childName || childName,
+      parentName: parentName || existing?.parentName || "—",
+      totalPrice: total,
+      paidAmount: paid,
+      remaining,
+      paymentType,
+      method: method || existing?.method || "card",
+      dueDate: dueDate || existing?.dueDate || new Date().toISOString().slice(0, 10)
+    };
+
+    setLocalJson(STORAGE_KEYS.billingRecords, map);
+  }
+
+  function addPaymentToBillingRecord(childName, parentName, extraAmount, method = "card") {
+    if (!childName) return;
+    const key = String(childName).trim().toLowerCase();
+    const map = getLocalJson(STORAGE_KEYS.billingRecords, {});
+    const childObj = childrenCache.find(c => String(c.fullName || "").trim().toLowerCase() === key);
+    const parentObj = childObj ? findParentForChild(childObj) : null;
+
+    const current = map[key] || {
+      childName,
+      parentName: parentName || parentObj?.fullName || "—",
+      totalPrice: childObj ? getClassroomPrice(childObj.classroom) : 0,
+      paidAmount: 0,
+      remaining: childObj ? getClassroomPrice(childObj.classroom) : 0,
+      paymentType: "Unpaid",
+      method,
+      dueDate: new Date().toISOString().slice(0, 10)
+    };
+
+    const nextPaid = (Number(current.paidAmount) || 0) + (Number(extraAmount) || 0);
+    const total = Number(current.totalPrice) || 0;
+    const remaining = Math.max(0, total - nextPaid);
+
+    let paymentType = "Unpaid";
+    if (total > 0 && remaining <= 0) {
+      paymentType = "Paid";
+    } else if (nextPaid > 0 && remaining > 0) {
+      paymentType = "Partial";
+    }
+
+    map[key] = {
+      ...current,
+      parentName: parentName || current.parentName || parentObj?.fullName || "—",
+      totalPrice: total,
+      paidAmount: nextPaid,
+      remaining,
+      paymentType,
+      method
+    };
+
+    setLocalJson(STORAGE_KEYS.billingRecords, map);
+  }
+
+  function getBillingSummaryForChild(childName) {
+    const key = String(childName || "").trim().toLowerCase();
+    const map = getLocalJson(STORAGE_KEYS.billingRecords, {});
+    const rec = map[key];
+    const childObj = childrenCache.find(c => String(c.fullName || "").trim().toLowerCase() === key);
+    const parentObj = childObj ? findParentForChild(childObj) : null;
+    const parentLabel = rec?.parentName && rec.parentName !== "—"
+      ? rec.parentName
+      : (parentObj?.fullName || "—");
+
+    if (rec) {
+      const total = Number(rec.totalPrice) || 0;
+      const paid = Number(rec.paidAmount) || 0;
+      const remaining = Math.max(0, total - paid);
+      let paymentType = "Unpaid";
+      if (total > 0 && remaining <= 0) paymentType = "Paid";
+      else if (paid > 0 && remaining > 0) paymentType = "Partial";
+
+      return {
+        childName: rec.childName || childName,
+        parentName: parentLabel,
+        totalPrice: total,
+        paidAmount: paid,
+        remaining,
+        paymentType,
+        dueDate: rec.dueDate || new Date().toISOString().slice(0, 10)
+      };
+    }
+
+    const fallbackTotal = childObj ? getClassroomPrice(childObj.classroom) : 0;
+    return {
+      childName,
+      parentName: parentLabel,
+      totalPrice: fallbackTotal,
+      paidAmount: 0,
+      remaining: fallbackTotal,
+      paymentType: fallbackTotal > 0 ? "Unpaid" : "Paid",
+      dueDate: new Date().toISOString().slice(0, 10)
+    };
+  }
+
+  function getTodayAttendanceForChild(childName) {
+    const key = String(childName || "").trim().toLowerCase();
+    const records = attendanceCache.filter(a => String(a.childName || "").trim().toLowerCase() === key);
+    if (!records.length) return null;
+    return records[records.length - 1];
+  }
+
+  function markChildCheckedOutForPayment(childName, checkedOutFlag = true) {
+    const key = String(childName || "").trim().toLowerCase();
+    const dueMap = getLocalJson(STORAGE_KEYS.checkoutDue, {});
+    if (checkedOutFlag) dueMap[key] = true;
+    else delete dueMap[key];
+    setLocalJson(STORAGE_KEYS.checkoutDue, dueMap);
+  }
+
+  function isCheckedOutNow(childName) {
+    const key = String(childName || "").trim().toLowerCase();
+    const dueMap = getLocalJson(STORAGE_KEYS.checkoutDue, {});
+    const att = getTodayAttendanceForChild(childName);
+    return Boolean(att && att.checkOut) || Boolean(dueMap[key]);
+  }
+
+  function formatParentAndChild(parentName, childName) {
+    const p = parentName && parentName !== "—" ? escapeHtml(parentName) : "—";
+    const c = childName ? escapeHtml(childName) : "—";
+    return `<div><b>Parent:</b> ${p}</div><div><b>Child:</b> ${c}</div>`;
+  }
+
+  // ==================== LOGIN & SUGGESTIONS ====================
+  async function loadLoginSuggestions() {
+    const role = normalizeRole(document.getElementById("roleSelect").value);
+    loginUsersCache = [];
+
+    try {
+      if (role === "parents") {
+        const res = await fetch(`${API_BASE}/parents`);
+        const list = res.ok ? await res.json() : [];
+        if (Array.isArray(list)) {
+          loginUsersCache = list.map(p => ({
+            id: p.id,
+            name: p.fullName ?? p.FullName ?? "",
+            childrenNames: p.childrenNames ?? p.ChildrenNames ?? "",
+            sub: p.childrenNames ? `Parent of ${p.childrenNames}` : "Parent"
+          })).filter(x => x.name);
+        }
+      } else if (role === "caregiver") {
+        const res = await fetch(`${API_BASE}/staff`);
+        const list = res.ok ? await res.json() : [];
+        if (Array.isArray(list)) {
+          const caregivers = list.filter(s => ["caregiver", "teacher"].includes(String(s.role ?? s.Role ?? "").toLowerCase()));
+          const source = caregivers.length ? caregivers : list;
+          loginUsersCache = source.map(s => ({
+            id: s.id,
+            name: s.fullName ?? s.FullName ?? "",
+            classroom: s.classroom ?? "",
+            sub: s.classroom ? `${s.classroom}` : "Caregiver"
+          })).filter(x => x.name);
+        }
+      } else {
+        const res = await fetch(`${API_BASE}/staff`);
+        const list = res.ok ? await res.json() : [];
+        if (Array.isArray(list)) {
+          const managers = list.filter(s => ["manager", "admin"].includes(String(s.role ?? s.Role ?? "").toLowerCase()));
+          loginUsersCache = managers.map(s => ({
+            id: s.id,
+            name: s.fullName ?? s.FullName ?? "",
+            sub: "Admin / Manager"
+          })).filter(x => x.name);
+        }
+      }
+    } catch {
+      loginUsersCache = [];
+    }
+  }
+
+  function renderSuggestions() {
+    const input = document.getElementById("usernameInput");
+    const box = document.getElementById("suggestionsBox");
+    if (!input || !box) return;
+
+    const query = input.value.trim().toLowerCase();
+    const matches = query
+      ? loginUsersCache.filter(u => u.name.toLowerCase().includes(query))
+      : loginUsersCache;
+
+    if (!matches.length) {
+      box.innerHTML = "";
+      box.classList.add("hidden");
+      return;
+    }
+
+    box.innerHTML = matches.map(u => `
+      <div class="suggest-item" onmousedown="selectSuggestion('${escapeHtml(u.name.replace(/'/g, "\\'"))}')">
+        <span>${escapeHtml(u.name)}</span>
+        <span class="suggest-sub">${escapeHtml(u.sub || "")}</span>
+      </div>
+    `).join("");
+    box.classList.remove("hidden");
+  }
+
+  function selectSuggestion(name) {
+    const input = document.getElementById("usernameInput");
+    const box = document.getElementById("suggestionsBox");
+    if (input) input.value = name;
+    if (box) box.classList.add("hidden");
+    clearError();
+  }
+
+  document.addEventListener("click", (e) => {
+    const box = document.getElementById("suggestionsBox");
+    const input = document.getElementById("usernameInput");
+    if (box && input && !box.contains(e.target) && e.target !== input) {
+      box.classList.add("hidden");
+    }
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    wipeOldBillingKeysOnStart();
+    ensureDefaultPhotoMeals();
+    loadLoginSuggestions();
+    renderLoginLogsTable();
+  });
+
+  function recordLoginEvent(username, roleLabel, statusText) {
+    const logs = getLocalJson(STORAGE_KEYS.loginLogs, []);
+    const now = new Date();
+    const stamp = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+    logs.unshift({ time: stamp, user: username, role: roleLabel, status: statusText });
+    setLocalJson(STORAGE_KEYS.loginLogs, logs.slice(0, 50));
+    renderLoginLogsTable();
+  }
+
+  function renderLoginLogsTable() {
+    const body = document.getElementById("adminLoginLogsBody");
+    if (!body) return;
+    const logs = getLocalJson(STORAGE_KEYS.loginLogs, []);
+    if (!logs.length) {
+      body.innerHTML = `<tr><td colspan="4">No login activity recorded yet.</td></tr>`;
+      return;
+    }
+    body.innerHTML = logs.map(l => `
+      <tr>
+        <td>${escapeHtml(l.time)}</td>
+        <td>${escapeHtml(l.user)}</td>
+        <td>${escapeHtml(l.role)}</td>
+        <td><span class="badge ${l.status === "Signed In" ? "b-ok" : "b-danger"}">${escapeHtml(l.status)}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  async function login(event) {
+    if (event) event.preventDefault();
+    clearError();
+
+    const box = document.getElementById("suggestionsBox");
+    if (box) box.classList.add("hidden");
+
+    const role = normalizeRole(document.getElementById("roleSelect").value);
+    const username = document.getElementById("usernameInput").value.trim();
+    const password = document.getElementById("passwordInput").value;
+
+    if (!username) { showError("Please enter your name."); return; }
+    if (!password) { showError("Please enter password."); return; }
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, role })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        recordLoginEvent(username, roleName[role] || role, "Failed");
+        showError(data.message || "Invalid credentials.");
+        return;
+      }
+
+      const activeRole = normalizeRole(data.role || role);
+      const matchedUser = loginUsersCache.find(u => u.name.toLowerCase() === username.toLowerCase());
+      const finalUsername = matchedUser ? matchedUser.name : (data.username || username);
+
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("activeUser", finalUsername);
+      sessionStorage.setItem("activeUserId", matchedUser?.id ? String(matchedUser.id) : "");
+      sessionStorage.setItem("parentChildren", matchedUser?.childrenNames || "");
+
+      recordLoginEvent(finalUsername, roleName[activeRole] || activeRole, "Signed In");
+
+      document.body.dataset.role = activeRole;
+      document.getElementById("login").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      document.getElementById("userChip").textContent = `${finalUsername} · ${roleName[activeRole] || activeRole}`;
+      show(firstPage[activeRole] || "a-dash");
+    } catch {
+      showError("Server is not running or URL is wrong.");
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("activeUser");
+    sessionStorage.removeItem("activeUserId");
+    sessionStorage.removeItem("parentChildren");
+    document.getElementById("usernameInput").value = "";
+    document.getElementById("passwordInput").value = "";
+    clearError();
+    document.body.dataset.role = "";
+    document.getElementById("app").classList.add("hidden");
+    document.getElementById("login").classList.remove("hidden");
+    loadLoginSuggestions();
+  }
+
+  // ==================== NAVIGATION ====================
+  async function show(pageId) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById(pageId);
+    if (target) target.classList.add("active");
+
+    document.querySelectorAll(".sidebar a[data-page]").forEach(a => {
+      const isMatch = a.dataset.page === pageId;
+      a.classList.toggle("active", isMatch);
+      if (isMatch) document.getElementById("pageTitle").textContent = a.textContent;
+    });
+
+    await syncCoreEntities();
+
+    if (pageId === "a-dash") loadDashboard();
+    if (pageId === "a-children") loadChildren();
+    if (pageId === "a-guardians") loadGuardians();
+    if (pageId === "a-classrooms") loadClassrooms();
+    if (pageId === "a-meals") loadAdminMealsPage();
+    if (pageId === "a-reports") loadAdminReportsAndReviews();
+    if (pageId === "a-login-logs") renderLoginLogsTable();
+    if (pageId === "a-invoices") loadInvoices();
+
+    if (pageId === "c-profile") loadCaregiverProfilePage();
+    if (pageId === "c-roster") loadCaregiverStudents();
+    if (pageId === "c-meals") loadCaregiverMealsPage();
+    if (pageId === "c-report") {
+      populateCaregiverChildSelect("repChildSelect");
+      const repDateEl = document.getElementById("repDate");
+      if (repDateEl && !repDateEl.value) repDateEl.value = new Date().toISOString().slice(0, 10);
+    }
+    if (pageId === "c-attendance") {
+      populateCaregiverChildSelect("attChildSelect");
+      loadAttendance();
+    }
+
+    if (pageId === "g-register") prepareParentRegistrationPage();
+    if (pageId === "g-children") loadParentChildrenCards();
+    if (pageId === "g-meals") loadParentMealsPage();
+    if (pageId === "g-review") prepareCaregiverReviewPage();
+    if (pageId === "g-reports") loadDailyReports();
+    if (pageId === "g-attendance") loadAttendance();
+    if (pageId === "g-invoices") loadInvoices();
+  }
+
+  document.querySelectorAll(".sidebar a[data-page]").forEach(a =>
+    a.addEventListener("click", () => show(a.dataset.page))
+  );
+
+  // ==================== CORE RELATIONAL SYNC ====================
+  async function syncCoreEntities() {
+    try {
+      const [cRes, pRes, sRes, rRes, iRes, aRes] = await Promise.all([
+        fetch(`${API_BASE}/children`),
+        fetch(`${API_BASE}/parents`),
+        fetch(`${API_BASE}/staff`),
+        fetch(`${API_BASE}/classrooms`),
+        fetch(`${API_BASE}/invoices`),
+        fetch(`${API_BASE}/attendance`)
+      ]);
+      if (cRes.ok) childrenCache = await cRes.json();
+      if (pRes.ok) parentsCache = await pRes.json();
+      if (sRes.ok) {
+        const staffAll = await sRes.json();
+        caregiversCache = Array.isArray(staffAll)
+          ? staffAll.filter(s => ["caregiver", "teacher"].includes(String(s.role || "").toLowerCase()))
+          : [];
+      }
+      if (rRes.ok) {
+        const apiRooms = await rRes.json();
+        classroomsCache = Array.isArray(apiRooms) && apiRooms.length
+          ? apiRooms
+          : getLocalJson(STORAGE_KEYS.classrooms, []);
+        classroomsCache.forEach(r => {
+          const p = Number(r.price ?? r.Price ?? r.monthlyFee ?? r.fee);
+          if (r.name && !Number.isNaN(p) && p > 0) {
+            saveClassroomPrice(r.name, p);
+          }
+        });
+      }
+      if (iRes.ok) invoicesCache = await iRes.json();
+      if (aRes.ok) attendanceCache = await aRes.json();
+    } catch {
+      classroomsCache = getLocalJson(STORAGE_KEYS.classrooms, []);
+    }
+  }
+
+  function getAllAvailableCaregivers() {
+    const map = new Map();
+    const profiles = getLocalJson(STORAGE_KEYS.caregiverProfiles, {});
+
+    caregiversCache.forEach(s => {
+      if (!s.fullName) return;
+      const key = s.fullName.toLowerCase();
+      const saved = profiles[key] || {};
+      map.set(key, {
+        id: s.id || saved.id || 0,
+        fullName: s.fullName,
+        phone: saved.phone || s.phone || "—",
+        classroom: saved.classroom || s.classroom || "",
+        shift: saved.shift || s.shift || "Morning",
+        experience: saved.experience || "Early Childhood Caregiver",
+        bio: saved.bio || ""
+      });
+    });
+
+    Object.values(profiles).forEach(p => {
+      if (!p.fullName) return;
+      const key = p.fullName.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          id: p.id || 0,
+          fullName: p.fullName,
+          phone: p.phone || "—",
+          classroom: p.classroom || "",
+          shift: p.shift || "Morning",
+          experience: p.experience || "Early Childhood Caregiver",
+          bio: p.bio || ""
+        });
+      }
+    });
+
+    classroomsCache.forEach(r => {
+      if (!r.caregiver) return;
+      const key = r.caregiver.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          id: 0,
+          fullName: r.caregiver,
+          phone: "—",
+          classroom: r.name || "",
+          shift: "Morning",
+          experience: "Assigned Classroom Caregiver",
+          bio: ""
+        });
+      }
+    });
+
+    return [...map.values()];
+  }
+
+  function findParentForChild(child) {
+    if (!child) return null;
+    if (child.parentId) {
+      const byId = parentsCache.find(p => Number(p.id) === Number(child.parentId));
+      if (byId) return byId;
+    }
+    if (child.parentName) {
+      const byName = parentsCache.find(p => String(p.fullName || "").trim().toLowerCase() === String(child.parentName).trim().toLowerCase());
+      if (byName) return byName;
+    }
+    return parentsCache.find(p =>
+      String(p.childrenNames || "")
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .includes(String(child.fullName || "").trim().toLowerCase())
+    ) || null;
+  }
+
+  function getCaregiverForChild(child) {
+    if (!child) return null;
+    const map = getLocalJson(STORAGE_KEYS.childCaregivers, {});
+    const chosenName = map[String(child.fullName || "").toLowerCase()] || child.caregiverName || "";
+    const allCg = getAllAvailableCaregivers();
+
+    if (chosenName) {
+      const found = allCg.find(c => c.fullName.toLowerCase() === String(chosenName).toLowerCase());
+      if (found) return found;
+      return { fullName: chosenName, classroom: child.classroom || "", shift: "Morning", experience: "", bio: "" };
+    }
+
+    if (child.classroom) {
+      const byRoom = allCg.find(c => String(c.classroom || "").toLowerCase() === String(child.classroom).toLowerCase());
+      if (byRoom) return byRoom;
+    }
+    return null;
+  }
+
+  function getAverageRatingForCaregiver(caregiverName) {
+    const reviews = getLocalJson(STORAGE_KEYS.caregiverReviews, []);
+    const matching = reviews.filter(r => String(r.caregiverName || "").toLowerCase() === String(caregiverName || "").toLowerCase());
+    if (!matching.length) return { avg: "No ratings yet", count: 0, reviews: [] };
+    const sum = matching.reduce((acc, r) => acc + Number(r.rating || 5), 0);
+    return { avg: (sum / matching.length).toFixed(1) + " / 5", count: matching.length, reviews: matching };
+  }
+
+  // ==================== ADMIN: DASHBOARD ====================
+  async function loadDashboard() {
+    await syncCoreEntities();
+
+    const attList = Array.isArray(attendanceCache) ? attendanceCache : [];
+    const billingMap = getLocalJson(STORAGE_KEYS.billingRecords, {});
+
+    const allBilling = Object.values(billingMap).map(rec => getBillingSummaryForChild(rec.childName));
+    const overdueList = allBilling.filter(b => b.remaining > 0);
+
+    document.getElementById("dashChildrenNum").textContent = childrenCache.length;
+    document.getElementById("dashStaffNum").textContent = caregiversCache.length;
+    document.getElementById("dashPresentNum").textContent = attList.filter(a => !a.checkOut).length;
+    document.getElementById("dashUnpaidNum").textContent = overdueList.length;
+
+    const attTable = document.getElementById("dashAttendanceTable");
+    if (attTable) {
+      attTable.innerHTML = `
+        <tr><th>Parent &amp; Child</th><th>Check-in</th><th>Check-out</th><th>Payment Status</th></tr>
+        ${attList.length ? attList.map(a => {
+          const childName = a.childName || "—";
+          const bill = getBillingSummaryForChild(childName);
+          const checkedOut = Boolean(a.checkOut) || isCheckedOutNow(childName);
+          let badge = `<span class="badge b-ok">Paid</span>`;
+          if (bill.remaining > 0) {
+            if (checkedOut) {
+              badge = `<span class="badge b-danger">Payment Due (${formatMoney(bill.remaining)})</span>`;
+            } else if (bill.paymentType === "Partial") {
+              badge = `<span class="badge b-warn">Partial · Rem ${formatMoney(bill.remaining)}</span>`;
+            } else {
+              badge = `<span class="badge b-warn">Due on Check-out (${formatMoney(bill.remaining)})</span>`;
+            }
+          }
+          return `
+            <tr>
+              <td>${formatParentAndChild(bill.parentName, childName)}</td>
+              <td>${escapeHtml(a.checkIn || "—")}</td>
+              <td>${escapeHtml(a.checkOut || "—")}</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="4">No attendance recorded today.</td></tr>`}
+      `;
+    }
+
+    const overdueTable = document.getElementById("dashOverdueTable");
+    if (overdueTable) {
+      overdueTable.innerHTML = `
+        <tr><th>Parent &amp; Child</th><th>Total / Paid</th><th>Remaining</th><th>Status</th></tr>
+        ${overdueList.length ? overdueList.map(b => {
+          const checkedOut = isCheckedOutNow(b.childName);
+          const statusBadge = checkedOut
+            ? `<span class="badge b-danger">Payment Due (Checked Out)</span>`
+            : (b.paymentType === "Partial"
+                ? `<span class="badge b-warn">Partial Payment</span>`
+                : `<span class="badge b-danger">Unpaid</span>`);
+          return `
+            <tr>
+              <td>${formatParentAndChild(b.parentName, b.childName)}</td>
+              <td><div>Total: <b>${formatMoney(b.totalPrice)}</b></div><div>Paid: <b>${formatMoney(b.paidAmount)}</b></div></td>
+              <td><b>${formatMoney(b.remaining)}</b></td>
+              <td>${statusBadge}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="4">No overdue invoices.</td></tr>`}
+      `;
+    }
+  }
+
+  // ==================== ADMIN: CHILDREN ====================
+  async function loadChildren() {
+    const search = document.getElementById("childSearchInput")?.value.trim() || "";
+    const url = search ? `${API_BASE}/children?search=${encodeURIComponent(search)}` : `${API_BASE}/children`;
+
+    try {
+      const res = await fetch(url);
+      if (res.ok) childrenCache = await res.json();
+      renderChildrenTable(childrenCache);
+    } catch {
+      const tbody = document.getElementById("childrenTableBody");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="9">Could not load children from server.</td></tr>`;
+    }
+  }
+
+  function renderChildrenTable(list) {
+    const tbody = document.getElementById("childrenTableBody");
+    if (!tbody) return;
+    if (!list.length) { tbody.innerHTML = `<tr><td colspan="9">No children found.</td></tr>`; return; }
+
+    tbody.innerHTML = list.map(c => {
+      const parent = findParentForChild(c);
+      const caregiver = getCaregiverForChild(c);
+      const bill = getBillingSummaryForChild(c.fullName);
+      const totalPrice = bill.totalPrice > 0 ? bill.totalPrice : getClassroomPrice(c.classroom);
+
+      const att = getTodayAttendanceForChild(c.fullName);
+      const checkedOut = Boolean(att?.checkOut) || isCheckedOutNow(c.fullName);
+      const attBadge = !att && !checkedOut
+        ? `<span class="badge b-gray">No record</span>`
+        : (checkedOut
+            ? `<span class="badge b-warn">Checked out (${escapeHtml(att?.checkOut || "Today")})</span>`
+            : `<span class="badge b-ok">Present (${escapeHtml(att.checkIn)})</span>`);
+
+      let payBadge = `<span class="badge b-ok">Paid</span>`;
+      if (bill.remaining > 0) {
+        if (checkedOut) payBadge = `<span class="badge b-danger">Payment Due (${formatMoney(bill.remaining)})</span>`;
+        else if (bill.paymentType === "Partial") payBadge = `<span class="badge b-warn">Partial (${formatMoney(bill.paidAmount)} / ${formatMoney(totalPrice)})</span>`;
+        else payBadge = `<span class="badge b-warn">Due: ${formatMoney(bill.remaining)}</span>`;
+      }
+
+      return `
+        <tr>
+          <td>#${c.id}</td>
+          <td><b>${escapeHtml(c.fullName)}</b></td>
+          <td>${parent ? `${escapeHtml(parent.fullName)} <span class="suggest-sub">(#${parent.id})</span>` : escapeHtml(bill.parentName)}</td>
+          <td>${escapeHtml(c.classroom || "—")}</td>
+          <td><b>${formatMoney(totalPrice)}</b></td>
+          <td>${attBadge}</td>
+          <td>${payBadge}</td>
+          <td>${caregiver ? escapeHtml(caregiver.fullName) : "—"}</td>
+          <td>
+            <button type="button" class="btn btn-sm btn-light" onclick="editAdminChild(${c.id})">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteChild(${c.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function editAdminChild(id) {
+    const child = childrenCache.find(c => c.id === id);
+    if (!child) return;
+
+    const roomSelect = document.getElementById("acClassroom");
+    roomSelect.innerHTML = classroomsCache.map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join("");
+
+    const allCg = getAllAvailableCaregivers();
+    const cgSelect = document.getElementById("acCaregiverSelect");
+    cgSelect.innerHTML = `<option value="">-- Select Caregiver --</option>` +
+      allCg.map(cg => `<option value="${escapeHtml(cg.fullName)}">${escapeHtml(cg.fullName)}</option>`).join("");
+
+    const parentSelect = document.getElementById("acParentSelect");
+    parentSelect.innerHTML = `<option value="">-- Select Parent --</option>` +
+      parentsCache.map(p => `<option value="${p.id}">${escapeHtml(p.fullName)} (#${p.id})</option>`).join("");
+
+    const linkedParent = findParentForChild(child);
+    const linkedCg = getCaregiverForChild(child);
+
+    const form = document.getElementById("adminChildEditForm");
+    form.style.display = "block";
+    document.getElementById("adminChildEditId").value = child.id;
+    document.getElementById("adminChildFormTitle").textContent = `Edit child #${child.id}`;
+    document.getElementById("acFullName").value = child.fullName || "";
+    document.getElementById("acBirthDate").value = child.birthDate || "";
+    document.getElementById("acGender").value = child.gender || "M";
+    document.getElementById("acBloodType").value = child.bloodType || "A+";
+    document.getElementById("acAllergies").value = child.allergies || "";
+    document.getElementById("acClassroom").value = child.classroom || (classroomsCache[0]?.name || "");
+    document.getElementById("acCaregiverSelect").value = linkedCg?.fullName || "";
+    document.getElementById("acParentSelect").value = linkedParent ? String(linkedParent.id) : "";
+    document.getElementById("acStatus").value = child.status || "active";
+    document.getElementById("acMedicalNotes").value = child.medicalNotes || "";
+    form.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function cancelAdminChildEdit() {
+    document.getElementById("adminChildEditForm").style.display = "none";
+    document.getElementById("adminChildEditId").value = "";
+  }
+
+  async function saveAdminChildEdit() {
+    const id = document.getElementById("adminChildEditId").value;
+    const fullName = document.getElementById("acFullName").value.trim();
+    const parentId = Number(document.getElementById("acParentSelect").value) || null;
+    const chosenCaregiver = document.getElementById("acCaregiverSelect").value;
+    const chosenClassroom = document.getElementById("acClassroom").value;
+    if (!id || !fullName) return;
+
+    const payload = {
+      id: Number(id),
+      parentId,
+      fullName,
+      birthDate: document.getElementById("acBirthDate").value,
+      gender: document.getElementById("acGender").value,
+      bloodType: document.getElementById("acBloodType").value,
+      allergies: document.getElementById("acAllergies").value.trim() || "None",
+      classroom: chosenClassroom,
+      status: document.getElementById("acStatus").value,
+      medicalNotes: document.getElementById("acMedicalNotes").value.trim() || null
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/children/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) { alert(`Failed to update child (${res.status})`); return; }
+      if (parentId) await linkChildToParentRecord(parentId, fullName);
+
+      if (chosenCaregiver) {
+        const map = getLocalJson(STORAGE_KEYS.childCaregivers, {});
+        map[fullName.toLowerCase()] = chosenCaregiver;
+        setLocalJson(STORAGE_KEYS.childCaregivers, map);
+      }
+
+      const parentObj = parentsCache.find(p => Number(p.id) === Number(parentId));
+      const bill = getBillingSummaryForChild(fullName);
+      const roomPrice = getClassroomPrice(chosenClassroom);
+      upsertBillingRecord(fullName, parentObj?.fullName || bill.parentName, roomPrice, bill.paidAmount);
+
+      cancelAdminChildEdit();
+      await syncCoreEntities();
+      await loadChildren();
+      alert("Child updated successfully!");
+    } catch {
+      alert("Cannot reach .NET server.");
+    }
+  }
+
+  async function deleteChild(id) {
+    if (!confirm("Are you sure you want to delete this child?")) return;
+    try {
+      const res = await fetch(`${API_BASE}/children/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await syncCoreEntities();
+        await loadChildren();
+      } else {
+        alert("Failed to delete child.");
+      }
+    } catch {
+      alert("Cannot reach .NET server.");
+    }
+  }
+
+  // ==================== ADMIN: PARENTS ====================
+  async function loadGuardians() {
+    const search = document.getElementById("guardianSearchInput")?.value.trim() || "";
+    const url = search ? `${API_BASE}/parents?search=${encodeURIComponent(search)}` : `${API_BASE}/parents`;
+    const tbody = document.getElementById("guardiansTableBody");
+
+    try {
+      const res = await fetch(url);
+      if (res.ok) parentsCache = await res.json();
+      tbody.innerHTML = parentsCache.length ? parentsCache.map(g => {
+        const linkedKids = childrenCache
+          .filter(c => Number(c.parentId) === Number(g.id) ||
+            String(g.childrenNames || "").toLowerCase().includes(String(c.fullName || "").toLowerCase()))
+          .map(c => {
+            const bill = getBillingSummaryForChild(c.fullName);
+            const checkedOut = isCheckedOutNow(c.fullName);
+            const state = bill.remaining <= 0
+              ? "Paid"
+              : (checkedOut
+                  ? `CHECKOUT DUE: ${formatMoney(bill.remaining)}`
+                  : `${bill.paymentType}: ${formatMoney(bill.remaining)}`);
+            return `${c.fullName} (${c.classroom || "—"} · ${state})`;
+          });
+        const kidsDisplay = linkedKids.length ? linkedKids.join(", ") : (g.childrenNames || "—");
+
+        return `
+          <tr>
+            <td>#${g.id}</td>
+            <td><b>${escapeHtml(g.fullName)}</b></td>
+            <td>${escapeHtml(g.phone || "—")}</td>
+            <td>${escapeHtml(g.email || "—")}</td>
+            <td>${escapeHtml(g.address || "—")}</td>
+            <td>${escapeHtml(kidsDisplay)}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-light" onclick="editAdminGuardian(${g.id})">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteAdminGuardian(${g.id})">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="7">No parents found.</td></tr>`;
+    } catch {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7">Could not load parents from server.</td></tr>`;
+    }
+  }
+
+  function editAdminGuardian(id) {
+    const g = parentsCache.find(x => x.id === id);
+    if (!g) return;
+    const form = document.getElementById("adminGuardianEditForm");
+    form.style.display = "block";
+    document.getElementById("guardianEditId").value = g.id;
+    document.getElementById("guardianFormTitle").textContent = `Edit Parent #${g.id}`;
+    document.getElementById("gFullName").value = g.fullName || "";
+    document.getElementById("gPhone").value = g.phone || "";
+    document.getElementById("gEmail").value = g.email || "";
+    document.getElementById("gAddress").value = g.address || "";
+    document.getElementById("gChildren").value = g.childrenNames || "";
+    form.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function cancelAdminGuardianEdit() {
+    document.getElementById("adminGuardianEditForm").style.display = "none";
+    document.getElementById("guardianEditId").value = "";
+  }
+
+  async function saveAdminGuardianEdit() {
+    const id = document.getElementById("guardianEditId").value;
+    if (!id) return;
+    const payload = {
+      id: Number(id),
+      fullName: document.getElementById("gFullName").value.trim(),
+      phone: document.getElementById("gPhone").value.trim(),
+      email: document.getElementById("gEmail").value.trim(),
+      address: document.getElementById("gAddress").value.trim(),
+      childrenNames: document.getElementById("gChildren").value.trim()
+    };
+
+    if (!payload.fullName) { alert("Please enter parent name."); return; }
+
+    try {
+      const res = await fetch(`${API_BASE}/parents/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) { alert("Failed to update parent."); return; }
+
+      cancelAdminGuardianEdit();
+      await syncCoreEntities();
+      await loadGuardians();
+      alert("Parent updated successfully!");
+    } catch {
+      alert("Error connecting to server.");
+    }
+  }
+
+  async function deleteAdminGuardian(id) {
+    if (!confirm("Are you sure you want to delete this parent?")) return;
+    try {
+      const res = await fetch(`${API_BASE}/parents/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await syncCoreEntities();
+        await loadGuardians();
+      } else {
+        alert("Failed to delete parent.");
+      }
+    } catch {
+      alert("Cannot reach .NET server.");
+    }
+  }
+
+  // ==================== ADMIN: CLASSROOMS & PRICES ====================
+  async function loadClassrooms() {
+    const container = document.getElementById("classroomsCards");
+    if (!container) return;
+
+    await syncCoreEntities();
+    const allCg = getAllAvailableCaregivers();
+
+    container.innerHTML = classroomsCache.length ? classroomsCache.map(r => {
+      const matchedCg = allCg.find(c =>
+        String(c.classroom || "").toLowerCase() === String(r.name).toLowerCase() ||
+        (r.caregiver && c.fullName.toLowerCase() === String(r.caregiver).toLowerCase())
+      );
+      const enrolled = childrenCache.filter(c => String(c.classroom || "").toLowerCase() === String(r.name).toLowerCase()).length;
+      const roomPrice = getClassroomPrice(r.name);
+      const safeName = escapeHtml(r.name);
+      const safeJsName = safeName.replace(/'/g, "\\'");
+
+      return `
+        <div class="card">
+          <h4>${safeName}</h4>
+          <div class="sub">${escapeHtml(r.ageGroup || "—")}</div>
+          <div class="row"><span>Price</span><b>${formatMoney(roomPrice)}</b></div>
+          <div class="row"><span>Caregiver</span><b>${escapeHtml(matchedCg?.fullName || r.caregiver || "—")}</b></div>
+          <div class="row"><span>Enrolled / Capacity</span><b>${enrolled} / ${escapeHtml(r.capacity ?? "—")}</b></div>
+          <div style="margin-top:10px">
+            <button type="button" class="btn btn-sm btn-light" onclick="editClassroomPricePrompt('${safeJsName}')">Set Price</button>
+          </div>
+        </div>
+      `;
+    }).join("") : `<p>No classrooms added yet.</p>`;
+  }
+
+  async function editClassroomPricePrompt(classroomName) {
+    const currentPrice = getClassroomPrice(classroomName);
+    const input = prompt(`Enter price for classroom "${classroomName}":`, String(currentPrice));
+    if (input === null) return;
+    const numeric = Number(input);
+    if (Number.isNaN(numeric) || numeric < 0) {
+      alert("Please enter a valid non-negative price.");
+      return;
+    }
+    saveClassroomPrice(classroomName, numeric);
+
+    const room = classroomsCache.find(r => String(r.name).toLowerCase() === String(classroomName).toLowerCase());
+    if (room && room.id) {
+      try {
+        await fetch(`${API_BASE}/classrooms/${room.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...room, price: numeric })
+        });
+      } catch {}
+    }
+
+    await loadClassrooms();
+  }
+
+  async function saveClassroomByAdmin() {
+    const name = document.getElementById("rName").value.trim();
+    const ageGroup = document.getElementById("rAgeGroup").value.trim();
+    const capacity = Number(document.getElementById("rCapacity").value) || 12;
+    const price = Number(document.getElementById("rPrice").value) || 0;
+
+    if (!name) { alert("Please enter classroom name."); return; }
+    saveClassroomPrice(name, price);
+
+    const payload = { id: 0, name, ageGroup, caregiver: "", capacity, price };
+
+    try {
+      const res = await fetch(`${API_BASE}/classrooms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const localRooms = getLocalJson(STORAGE_KEYS.classrooms, classroomsCache);
+        localRooms.push({ ...payload, id: Date.now() });
+        setLocalJson(STORAGE_KEYS.classrooms, localRooms);
+      }
+
+      document.getElementById("rName").value = "";
+      document.getElementById("rAgeGroup").value = "";
+      document.getElementById("rCapacity").value = "12";
+      document.getElementById("rPrice").value = "";
+      await loadClassrooms();
+      alert("Classroom and price saved!");
+    } catch {
+      alert("Error saving classroom.");
+    }
+  }
+
+  // ==================== CHILDREN MEALS (PHOTO MEALS + PER-CHILD ALLERGIES) ====================
+  function getMealsList() {
+    return getLocalJson(STORAGE_KEYS.mealsPlan, []);
+  }
+
+  function setMealsList(list) {
+    setLocalJson(STORAGE_KEYS.mealsPlan, list);
+  }
+
+  function getMealIntakesList() {
+    return getLocalJson(STORAGE_KEYS.mealIntakes, []);
+  }
+
+  function setMealIntakesList(list) {
+    setLocalJson(STORAGE_KEYS.mealIntakes, list);
+  }
+
+  function getChildMealChoicesMap() {
+    return getLocalJson(STORAGE_KEYS.childMealChoices, {});
+  }
+
+  function setChildMealChoicesMap(map) {
+    setLocalJson(STORAGE_KEYS.childMealChoices, map);
+  }
+
+  function ensureDefaultPhotoMeals() {
+    const current = getMealsList();
+    if (!current.length) {
+      const today = new Date().toISOString().slice(0, 10);
+      setMealsList(MEAL_PHOTO_PRESETS.map((p, i) => ({
+        id: i + 1,
+        title: p.title,
+        mealType: p.mealType,
+        date: today,
+        photo: p.photo,
+        allergens: p.allergens,
+        ingredients: p.ingredients
+      })));
+      return;
+    }
+
+    const seen = new Set();
+    const deduplicated = current.filter(m => {
+      const key = `${String(m.title || "").trim().toLowerCase()}|${String(m.mealType || "").trim().toLowerCase()}|${String(m.date || "").trim()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    if (deduplicated.length !== current.length) {
+      setMealsList(deduplicated);
+    }
+  }
+
+  function getChildAllergyTokens(child) {
+    const raw = String(child?.allergies || "").trim().toLowerCase();
+    if (!raw || raw === "none" || raw === "no" || raw === "n/a") return [];
+    return raw
+      .split(/[,،/+\n]+/)
+      .map(t => t.trim())
+      .filter(Boolean);
+  }
+
+  function checkMealSafetyForChild(meal, child) {
+    const tokens = getChildAllergyTokens(child);
+    if (!tokens.length) {
+      return { safe: true, matchedAllergies: [] };
+    }
+    const haystack = `${meal.title || ""} ${meal.allergens || ""} ${meal.ingredients || ""}`.toLowerCase();
+    const matched = tokens.filter(tok => haystack.includes(tok));
+    return {
+      safe: matched.length === 0,
+      matchedAllergies: matched
+    };
+  }
+
+  function renderPresetMealCards() {
+    const container = document.getElementById("mealPhotoPresets");
+    if (!container) return;
+    container.innerHTML = MEAL_PHOTO_PRESETS.map((p, idx) => `
+      <div class="preset-card" onclick="applyPresetMeal(${idx})">
+        <img class="meal-photo" src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.title)}">
+        <div><b>${escapeHtml(p.title)}</b></div>
+        <div class="suggest-sub">${escapeHtml(p.mealType)} · Allergens: ${escapeHtml(p.allergens)}</div>
+      </div>
+    `).join("");
+  }
+
+  function applyPresetMeal(idx) {
+    const p = MEAL_PHOTO_PRESETS[idx];
+    if (!p) return;
+    document.getElementById("mealTitle").value = p.title;
+    document.getElementById("mealType").value = p.mealType;
+    document.getElementById("mealPhotoUrl").value = p.photo;
+    document.getElementById("mealAllergens").value = p.allergens;
+    document.getElementById("mealIngredients").value = p.ingredients;
+  }
+
+  async function loadAdminMealsPage() {
+    await syncCoreEntities();
+    ensureDefaultPhotoMeals();
+    renderPresetMealCards();
+
+    const dateInput = document.getElementById("mealDate");
+    if (dateInput && !dateInput.value) {
+      dateInput.value = new Date().toISOString().slice(0, 10);
+    }
+
+    const roomFilter = document.getElementById("adminRosterClassroomFilter");
+    if (roomFilter) {
+      const prev = roomFilter.value;
+      const options = [`<option value="All">All Classrooms</option>`].concat(
+        classroomsCache.map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`)
+      );
+      roomFilter.innerHTML = options.join("");
+      if (prev && [...roomFilter.options].some(o => o.value === prev)) roomFilter.value = prev;
+    }
+
+    const childSel = document.getElementById("assignMealChildSelect");
+    if (childSel) {
+      const prevChild = childSel.value;
+      childSel.innerHTML = childrenCache.length
+        ? childrenCache.map(c => `<option value="${escapeHtml(c.fullName)}">#${escapeHtml(c.id)} · ${escapeHtml(c.fullName)} (${escapeHtml(c.classroom || "—")})</option>`).join("")
+        : `<option value="">No children registered</option>`;
+      if (prevChild && [...childSel.options].some(o => o.value === prevChild)) childSel.value = prevChild;
+    }
+
+    renderAdminClassroomAllergies();
+    renderChildMealEligibility();
+    renderAdminMealsTable();
+  }
+
+  function renderAdminClassroomAllergies() {
+    const box = document.getElementById("adminClassroomAllergiesList");
+    if (!box) return;
+    const room = document.getElementById("adminRosterClassroomFilter")?.value || "All";
+    const list = room === "All"
+      ? childrenCache
+      : childrenCache.filter(c => String(c.classroom || "").toLowerCase() === room.toLowerCase());
+
+    if (!list.length) {
+      box.innerHTML = `<p class="suggest-sub">No children found in this classroom.</p>`;
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="cards">
+        ${list.map(c => {
+          const tokens = getChildAllergyTokens(c);
+          const choices = getChildMealChoicesMap()[String(c.fullName || "").toLowerCase()] || [];
+          return `
+            <div class="card">
+              <h4>#${escapeHtml(c.id)} · ${escapeHtml(c.fullName)}</h4>
+              <div class="sub">Classroom: ${escapeHtml(c.classroom || "—")}</div>
+              <div class="row">
+                <span>Allergies</span>
+                ${tokens.length
+                  ? `<span class="badge b-danger">${escapeHtml(c.allergies)}</span>`
+                  : `<span class="badge b-ok">None</span>`}
+              </div>
+              <div class="row">
+                <span>Assigned Meal</span>
+                <b>${choices.length ? escapeHtml(choices[0].mealTitle) : "Not assigned yet"}</b>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderChildMealEligibility() {
+    const childName = document.getElementById("assignMealChildSelect")?.value || "";
+    const mealSel = document.getElementById("assignMealSelect");
+    const statusBox = document.getElementById("adminChildAllergyStatus");
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const meals = getMealsList();
+
+    const safeMeals = [];
+    const unsafeMeals = [];
+
+    meals.forEach(m => {
+      const check = checkMealSafetyForChild(m, childObj);
+      if (check.safe) safeMeals.push(m);
+      else unsafeMeals.push({ meal: m, matched: check.matchedAllergies });
+    });
+
+    if (mealSel) {
+      mealSel.innerHTML = safeMeals.length
+        ? safeMeals.map(m => `<option value="${escapeHtml(m.title)}">${escapeHtml(m.mealType)}: ${escapeHtml(m.title)}</option>`).join("")
+        : `<option value="">No safe meals match child's allergies</option>`;
+    }
+
+    if (statusBox) {
+      if (!childObj) {
+        statusBox.innerHTML = `Select a child to inspect their allergy restrictions and safe meal options.`;
+        return;
+      }
+      const allergyText = childObj.allergies && childObj.allergies.toLowerCase() !== "none"
+        ? childObj.allergies
+        : "No recorded allergies";
+      const blockedNames = unsafeMeals.map(u => `${u.meal.title} (${u.matched.join(", ")})`).join(" · ");
+
+      statusBox.innerHTML = `
+        <div><b>Child ID:</b> #${escapeHtml(childObj.id)} · <b>Child:</b> ${escapeHtml(childObj.fullName)} · <b>Classroom:</b> ${escapeHtml(childObj.classroom || "—")} · <b>Recorded Allergies:</b> <span class="badge b-danger">${escapeHtml(allergyText)}</span></div>
+        <div style="margin-top:6px"><b>Safe Options (${safeMeals.length}):</b> ${safeMeals.length ? escapeHtml(safeMeals.map(x => x.title).join(", ")) : "None"}</div>
+        ${unsafeMeals.length ? `<div style="margin-top:4px"><b>Excluded due to Allergy:</b> ${escapeHtml(blockedNames)}</div>` : ""}
+      `;
+    }
+  }
+
+  function assignMealToChild(sourceRole) {
+    const childName = sourceRole === "caregiver"
+      ? document.getElementById("cgMealChildSelect")?.value.trim()
+      : document.getElementById("assignMealChildSelect")?.value.trim();
+
+    const mealTitle = sourceRole === "caregiver"
+      ? document.getElementById("cgMealSelect")?.value.trim()
+      : document.getElementById("assignMealSelect")?.value.trim();
+
+    if (!childName || !mealTitle) {
+      alert("Please select a child and a safe meal.");
+      return;
+    }
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const mealObj = getMealsList().find(m => String(m.title || "").toLowerCase() === mealTitle.toLowerCase());
+    const safety = checkMealSafetyForChild(mealObj || { title: mealTitle }, childObj);
+
+    if (!safety.safe) {
+      alert(`Warning: "${mealTitle}" conflicts with ${childName}'s allergy (${safety.matchedAllergies.join(", ")}). Choose another meal.`);
+      return;
+    }
+
+    const map = getChildMealChoicesMap();
+    const key = childName.toLowerCase();
+    const existing = map[key] || [];
+    existing.unshift({
+      id: Date.now(),
+      childName,
+      mealTitle,
+      mealType: mealObj?.mealType || "Meal",
+      photo: mealObj?.photo || MEAL_PHOTO_PRESETS[0].photo,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    map[key] = existing;
+    setChildMealChoicesMap(map);
+
+    renderAdminClassroomAllergies();
+    alert(`Assigned "${mealTitle}" to ${childName}.`);
+  }
+
+  async function addChildMeal() {
+    const title = document.getElementById("mealTitle")?.value.trim();
+    const mealType = document.getElementById("mealType")?.value || "Breakfast";
+    const date = document.getElementById("mealDate")?.value || new Date().toISOString().slice(0, 10);
+    const photo = document.getElementById("mealPhotoUrl")?.value.trim() || MEAL_PHOTO_PRESETS[0].photo;
+    const allergens = document.getElementById("mealAllergens")?.value.trim() || "none";
+    const ingredients = document.getElementById("mealIngredients")?.value.trim() || "";
+
+    if (!title) {
+      alert("Please enter the meal name.");
+      return;
+    }
+
+    const meals = getMealsList();
+    const alreadyExists = meals.some(m =>
+      String(m.title || "").trim().toLowerCase() === title.toLowerCase() &&
+      String(m.mealType || "").trim().toLowerCase() === mealType.toLowerCase() &&
+      String(m.date || "").trim() === date
+    );
+
+    if (alreadyExists) {
+      alert("This meal is already added for this date.");
+      return;
+    }
+
+    meals.unshift({
+      id: Date.now(),
+      title,
+      mealType,
+      date,
+      photo,
+      allergens,
+      ingredients
+    });
+    setMealsList(meals);
+
+    const selectedChildName = document.getElementById("assignMealChildSelect")?.value || "";
+    const childObj = childrenCache.find(c => String(c.fullName).toLowerCase() === selectedChildName.toLowerCase());
+    if (childObj && childObj.id) {
+      try {
+        await fetch(CHILD_MEALS_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            childId: Number(childObj.id),
+            mealName: title,
+            completedAll: false
+          })
+        });
+        await loadDbChildMeals();
+      } catch {}
+    }
+
+    document.getElementById("mealTitle").value = "";
+    document.getElementById("mealAllergens").value = "";
+    document.getElementById("mealIngredients").value = "";
+
+    renderChildMealEligibility();
+    renderAdminMealsTable();
+    alert("Meal option added successfully!");
+  }
+
+  function deleteChildMeal(id) {
+    const meals = getMealsList().filter(m => Number(m.id) !== Number(id));
+    setMealsList(meals);
+    renderChildMealEligibility();
+    renderAdminMealsTable();
+  }
+
+  function renderAdminMealsTable() {
+    const tbody = document.getElementById("adminMealsTableBody");
+    if (!tbody) return;
+    const meals = getMealsList();
+
+    if (!meals.length) {
+      tbody.innerHTML = `<tr><td colspan="6">No meals added yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = meals.map(m => {
+      const hasAllergy = m.allergens && m.allergens.toLowerCase() !== "none";
+      const safeKids = childrenCache.filter(c => checkMealSafetyForChild(m, c).safe).map(c => c.fullName);
+      return `
+        <tr>
+          <td><img class="meal-thumb" src="${escapeHtml(m.photo || MEAL_PHOTO_PRESETS[0].photo)}" alt="${escapeHtml(m.title)}"></td>
+          <td>${escapeHtml(m.date)}</td>
+          <td><span class="badge b-ok">${escapeHtml(m.mealType)}</span></td>
+          <td>
+            <b>${escapeHtml(m.title)}</b>
+            ${m.ingredients ? `<div class="suggest-sub">${escapeHtml(m.ingredients)}</div>` : ""}
+            <div class="suggest-sub">Safe for: ${safeKids.length ? escapeHtml(safeKids.join(", ")) : "All children"}</div>
+          </td>
+          <td>${hasAllergy ? `<span class="badge b-danger">${escapeHtml(m.allergens)}</span>` : `<span class="badge b-ok">Allergy-free</span>`}</td>
+          <td><button type="button" class="btn btn-sm btn-danger" onclick="deleteChildMeal(${m.id})">Delete</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function loadCaregiverMealsPage() {
+    await syncCoreEntities();
+    ensureDefaultPhotoMeals();
+    populateCaregiverChildSelect("cgMealChildSelect");
+    renderCaregiverChildMealOptions();
+    await loadDbChildMeals();
+
+    const activeName = sessionStorage.getItem("activeUser") || "";
+    const profiles = getLocalJson(STORAGE_KEYS.caregiverProfiles, {});
+    const myClassroom = profiles[activeName.toLowerCase()]?.classroom ||
+      caregiversCache.find(s => String(s.fullName || "").toLowerCase() === activeName.toLowerCase())?.classroom || "";
+
+    const rosterKids = myClassroom
+      ? childrenCache.filter(c => String(c.classroom || "").toLowerCase() === myClassroom.toLowerCase())
+      : childrenCache;
+
+    const kidsBox = document.getElementById("caregiverClassroomKidsAllergies");
+    if (kidsBox) {
+      kidsBox.innerHTML = rosterKids.length ? `
+        <div class="cards">
+          ${rosterKids.map(c => {
+            const tokens = getChildAllergyTokens(c);
+            const assigned = (getChildMealChoicesMap()[String(c.fullName || "").toLowerCase()] || [])[0];
+            return `
+              <div class="card">
+                <h4>#${escapeHtml(c.id)} · ${escapeHtml(c.fullName)}</h4>
+                <div class="sub">${escapeHtml(c.classroom || "—")}</div>
+                <div class="row"><span>Allergy</span>${tokens.length ? `<span class="badge b-danger">${escapeHtml(c.allergies)}</span>` : `<span class="badge b-ok">None</span>`}</div>
+                <div class="row"><span>Selected Meal</span><b>${assigned ? escapeHtml(assigned.mealTitle) : "—"}</b></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : `<p>No children in classroom.</p>`;
+    }
+  }
+
+  function renderCaregiverChildMealOptions() {
+    const childName = document.getElementById("cgMealChildSelect")?.value || "";
+    const mealSel = document.getElementById("cgMealSelect");
+    const dbMealSel = document.getElementById("mealRecordNameInput");
+    const dbChildIdInput = document.getElementById("mealChildIdInput");
+    const infoBox = document.getElementById("cgChildAllergyInfo");
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const meals = getMealsList();
+
+    if (childObj && dbChildIdInput) {
+      dbChildIdInput.value = childObj.id;
+    }
+
+    const safeMeals = meals.filter(m => checkMealSafetyForChild(m, childObj).safe);
+    const unsafeMeals = meals.filter(m => !checkMealSafetyForChild(m, childObj).safe);
+
+    if (mealSel) {
+      mealSel.innerHTML = safeMeals.length
+        ? safeMeals.map(m => `<option value="${escapeHtml(m.title)}">${escapeHtml(m.mealType)}: ${escapeHtml(m.title)}</option>`).join("")
+        : `<option value="">No safe meal matches this child's allergies</option>`;
+    }
+
+    if (dbMealSel) {
+      const optionsSource = safeMeals.length ? safeMeals : meals;
+      dbMealSel.innerHTML = optionsSource.length
+        ? optionsSource.map(m => `<option value="${escapeHtml(m.title)}">${escapeHtml(m.mealType)}: ${escapeHtml(m.title)}</option>`).join("")
+        : `<option value="">No meals available</option>`;
+    }
+
+    if (infoBox && childObj) {
+      const hasAllergy = getChildAllergyTokens(childObj).length > 0;
+      infoBox.innerHTML = `
+        <div><b>Child ID:</b> #${escapeHtml(childObj.id)} · <b>Child:</b> ${escapeHtml(childObj.fullName)} · <b>Allergies:</b> ${hasAllergy ? `<span class="badge b-danger">${escapeHtml(childObj.allergies)}</span>` : `<span class="badge b-ok">None</span>`}</div>
+        <div style="margin-top:6px"><b>Recommended / Safe Options:</b> ${safeMeals.length ? escapeHtml(safeMeals.map(m => m.title).join(", ")) : "None"}</div>
+        ${unsafeMeals.length ? `<div style="margin-top:4px"><b>Not Recommended (Allergy):</b> ${escapeHtml(unsafeMeals.map(m => m.title).join(", "))}</div>` : ""}
+      `;
+    }
+  }
+
+  function recordChildMealIntake() {
+    const childName = document.getElementById("cgMealChildSelect")?.value.trim();
+    const mealTitle = document.getElementById("cgMealSelect")?.value.trim();
+    const status = document.getElementById("cgMealStatus")?.value || "Ate all";
+    const note = document.getElementById("cgMealNote")?.value.trim() || "";
+
+    if (!childName || !mealTitle) {
+      alert("Please select a child and a safe meal.");
+      return;
+    }
+
+    const intakes = getMealIntakesList();
+    intakes.unshift({
+      id: Date.now(),
+      childName,
+      mealTitle,
+      status,
+      note,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    setMealIntakesList(intakes);
+    document.getElementById("cgMealNote").value = "";
+    alert(`Recorded ${status} for ${childName} (${mealTitle}).`);
+  }
+
+  // ==================== CHILD MEALS DB TABLE (BY CHILD ID) ====================
+  function syncChildByIdInput() {
+    const idVal = Number(document.getElementById("mealChildIdInput")?.value);
+    const childSel = document.getElementById("cgMealChildSelect");
+    if (!idVal || !childSel) return;
+    const found = childrenCache.find(c => Number(c.id) === idVal);
+    if (found) {
+      childSel.value = found.fullName;
+      renderCaregiverChildMealOptions();
+    }
+  }
+
+  async function loadDbChildMeals() {
+    const tbody = document.getElementById("dbChildMealsTableBody");
+    if (!tbody) return;
+
+    try {
+      const res = await fetch(CHILD_MEALS_ENDPOINT);
+      if (res.ok) {
+        dbChildMealsCache = await res.json();
+      }
+    } catch {
+      dbChildMealsCache = getLocalJson(STORAGE_KEYS.dbChildMealsFallback, []);
+    }
+
+    if (!Array.isArray(dbChildMealsCache) || !dbChildMealsCache.length) {
+      tbody.innerHTML = `<tr><td colspan="6">No meal records yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = dbChildMealsCache.map(row => {
+      const childId = row.childId ?? row.ChildId ?? "";
+      const mealName = row.mealName ?? row.MealName ?? "";
+      const completedAll = Boolean(row.completedAll ?? row.CompletedAll);
+      const childObj = childrenCache.find(c => Number(c.id) === Number(childId));
+      const childName = childObj?.fullName || "—";
+
+      return `
+        <tr>
+          <td>#${row.id ?? row.Id ?? "—"}</td>
+          <td><b>#${escapeHtml(childId)}</b></td>
+          <td>${escapeHtml(childName)}</td>
+          <td>${escapeHtml(mealName)}</td>
+          <td>${completedAll
+            ? `<span class="badge b-ok">Yes (All)</span>`
+            : `<span class="badge b-warn">No</span>`}</td>
+          <td>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteDbChildMeal(${row.id ?? row.Id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function saveChildMealToDb() {
+    const idInput = document.getElementById("mealChildIdInput");
+    const mealSelect = document.getElementById("mealRecordNameInput");
+    const completedSelect = document.getElementById("mealCompletedAllSelect");
+
+    let childId = Number(idInput?.value);
+    if (!childId) {
+      const selectedChildName = document.getElementById("cgMealChildSelect")?.value;
+      const found = childrenCache.find(c => String(c.fullName).toLowerCase() === String(selectedChildName || "").toLowerCase());
+      if (found) childId = Number(found.id);
+    }
+
+    const mealName = mealSelect?.value.trim() || document.getElementById("cgMealSelect")?.value.trim() || "";
+    const completedAll = completedSelect?.value === "true";
+
+    if (!childId || childId <= 0) {
+      alert("Please enter a valid Child ID.");
+      return;
+    }
+    if (!mealName) {
+      alert("Please select a meal name.");
+      return;
+    }
+
+    const payload = { childId, mealName, completedAll };
+
+    try {
+      const res = await fetch(CHILD_MEALS_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        alert(`Failed to save meal (${res.status}): ${errText}`);
+        return;
+      }
+
+      await loadDbChildMeals();
+      alert("Meal record saved to database!");
+    } catch {
+      const fallback = getLocalJson(STORAGE_KEYS.dbChildMealsFallback, []);
+      fallback.unshift({ id: Date.now(), ...payload });
+      setLocalJson(STORAGE_KEYS.dbChildMealsFallback, fallback);
+      await loadDbChildMeals();
+      alert("Saved locally (server unreachable).");
+    }
+  }
+
+  async function deleteDbChildMeal(id) {
+    if (!id) return;
+    try {
+      const res = await fetch(`${CHILD_MEALS_ENDPOINT}/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await loadDbChildMeals();
+      }
+    } catch {
+      const fallback = getLocalJson(STORAGE_KEYS.dbChildMealsFallback, []).filter(x => Number(x.id) !== Number(id));
+      setLocalJson(STORAGE_KEYS.dbChildMealsFallback, fallback);
+      await loadDbChildMeals();
+    }
+  }
+
+  async function loadParentMealsPage() {
+    await syncCoreEntities();
+    ensureDefaultPhotoMeals();
+    const container = document.getElementById("parentMealsList");
+    if (!container) return;
+
+    const meals = getMealsList();
+    const intakes = getMealIntakesList();
+    const choicesMap = getChildMealChoicesMap();
+    const myKids = getMyChildrenList();
+    const targetKids = myKids.length ? myKids : childrenCache;
+
+    const kidMealOptionsHtml = targetKids.length ? `
+      <h4 style="margin-bottom:10px">Safe Meal Options Based on Each Child's Allergy</h4>
+      ${targetKids.map(kid => {
+        const safeOptions = meals.filter(m => checkMealSafetyForChild(m, kid).safe);
+        const chosen = (choicesMap[String(kid.fullName || "").toLowerCase()] || [])[0];
+        const allergyLabel = getChildAllergyTokens(kid).length ? kid.allergies : "None";
+        return `
+          <div class="card" style="margin-bottom:12px">
+            <div class="row">
+              <strong>${escapeHtml(kid.fullName)}</strong>
+              <span class="badge ${getChildAllergyTokens(kid).length ? "b-danger" : "b-ok"}">Allergy: ${escapeHtml(allergyLabel)}</span>
+            </div>
+            <div class="sub">Assigned Meal: <b>${chosen ? escapeHtml(chosen.mealTitle) : "Pending selection"}</b></div>
+            <p style="margin-top:8px; font-size:13px"><b>Available Safe Meals:</b> ${safeOptions.length ? escapeHtml(safeOptions.map(x => `${x.mealType} (${x.title})`).join(" · ")) : "Check with caregiver"}</p>
+          </div>
+        `;
+      }).join("")}
+    ` : "";
+
+    const photoMealsHtml = meals.length ? `
+      <h4 style="margin:18px 0 10px 0">Meal Photos</h4>
+      <div class="cards">
+        ${meals.map(m => `
+          <div class="card">
+            <img class="meal-photo" src="${escapeHtml(m.photo || MEAL_PHOTO_PRESETS[0].photo)}" alt="${escapeHtml(m.title)}">
+            <div class="row">
+              <strong>${escapeHtml(m.title)}</strong>
+              <span class="badge b-ok">${escapeHtml(m.mealType)}</span>
+            </div>
+            <div class="sub">Allergens: ${escapeHtml(m.allergens || "none")}</div>
+            ${m.ingredients ? `<p style="margin-top:6px; font-size:13px">${escapeHtml(m.ingredients)}</p>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    ` : "";
+
+    const myKidNames = targetKids.map(c => String(c.fullName || "").toLowerCase());
+    const visibleIntakes = intakes.filter(i => myKidNames.includes(String(i.childName || "").toLowerCase()));
+
+    const intakeHtml = visibleIntakes.length ? `
+      <h4 style="margin:20px 0 10px 0">Child Meal Intake</h4>
+      ${visibleIntakes.map(i => `
+        <div class="card" style="margin-bottom:10px">
+          <div class="row">
+            <strong>${escapeHtml(i.childName)} — ${escapeHtml(i.mealTitle)}</strong>
+            <span class="badge ${i.status === "Ate all" ? "b-ok" : "b-warn"}">${escapeHtml(i.status)}</span>
+          </div>
+          <div class="sub">Date: ${escapeHtml(i.date)}${i.note ? ` · Note: ${escapeHtml(i.note)}` : ""}</div>
+        </div>
+      `).join("")}
+    ` : "";
+
+    container.innerHTML = kidMealOptionsHtml + photoMealsHtml + intakeHtml;
+  }
+
+  // ==================== CAREGIVER: PROFILE & CLASSROOMS ====================
+  async function loadCaregiverProfilePage() {
+    await syncCoreEntities();
+    const activeName = sessionStorage.getItem("activeUser") || "";
+    const profiles = getLocalJson(STORAGE_KEYS.caregiverProfiles, {});
+    const saved = profiles[activeName.toLowerCase()] || {};
+    const staffMatch = caregiversCache.find(s => String(s.fullName || "").toLowerCase() === activeName.toLowerCase());
+
+    const roomSelect = document.getElementById("cgClassroomSelect");
+    roomSelect.innerHTML = classroomsCache.map(r =>
+      `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)} (${escapeHtml(r.ageGroup || "All ages")})</option>`
+    ).join("");
+
+    document.getElementById("cgFullName").value = saved.fullName || staffMatch?.fullName || activeName;
+    document.getElementById("cgPhone").value = saved.phone || staffMatch?.phone || "";
+    document.getElementById("cgShift").value = saved.shift || staffMatch?.shift || "Morning";
+    document.getElementById("cgExperience").value = saved.experience || "";
+    document.getElementById("cgBio").value = saved.bio || "";
+    if (saved.classroom || staffMatch?.classroom) {
+      roomSelect.value = saved.classroom || staffMatch.classroom;
+    }
+
+    const cardsEl = document.getElementById("caregiverClassroomsList");
+    cardsEl.innerHTML = classroomsCache.map(r => `
+      <div class="card">
+        <h4>${escapeHtml(r.name)}</h4>
+        <div class="sub">${escapeHtml(r.ageGroup || "—")}</div>
+        <div class="row"><span>Price</span><b>${formatMoney(getClassroomPrice(r.name))}</b></div>
+        <div class="row"><span>Capacity</span><b>${escapeHtml(r.capacity ?? "—")}</b></div>
+      </div>
+    `).join("");
+  }
+
+  async function saveCaregiverProfile() {
+    const fullName = document.getElementById("cgFullName").value.trim();
+    const phone = document.getElementById("cgPhone").value.trim();
+    const classroom = document.getElementById("cgClassroomSelect").value;
+    const shift = document.getElementById("cgShift").value;
+    const experience = document.getElementById("cgExperience").value.trim();
+    const bio = document.getElementById("cgBio").value.trim();
+
+    if (!fullName) { alert("Please enter your full name."); return; }
+
+    const profiles = getLocalJson(STORAGE_KEYS.caregiverProfiles, {});
+    const staffMatch = caregiversCache.find(s => String(s.fullName || "").toLowerCase() === fullName.toLowerCase());
+
+    profiles[fullName.toLowerCase()] = {
+      id: staffMatch?.id || Date.now(),
+      fullName,
+      phone,
+      classroom,
+      shift,
+      experience,
+      bio
+    };
+    setLocalJson(STORAGE_KEYS.caregiverProfiles, profiles);
+    sessionStorage.setItem("activeUser", fullName);
+
+    try {
+      if (staffMatch) {
+        await fetch(`${API_BASE}/staff/${staffMatch.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...staffMatch, fullName, phone, classroom, shift })
+        });
+      } else {
+        await fetch(`${API_BASE}/staff`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: 0, fullName, role: "caregiver", shift, phone, classroom })
+        });
+      }
+    } catch {}
+
+    await loadCaregiverProfilePage();
+    alert("Your profile and classroom selection have been saved!");
+  }
+
+  // ==================== CAREGIVER: STUDENTS LIST ====================
+  async function loadCaregiverStudents() {
+    await syncCoreEntities();
+    const tbody = document.getElementById("caregiverStudentsBody");
+    if (!tbody) return;
+
+    const filterMode = document.getElementById("cgRosterFilter")?.value || "mine";
+    const activeName = sessionStorage.getItem("activeUser") || "";
+    const profiles = getLocalJson(STORAGE_KEYS.caregiverProfiles, {});
+    const myClassroom = profiles[activeName.toLowerCase()]?.classroom ||
+      caregiversCache.find(s => String(s.fullName || "").toLowerCase() === activeName.toLowerCase())?.classroom || "";
+
+    let list = childrenCache;
+    if (filterMode === "mine" && myClassroom) {
+      const mine = childrenCache.filter(c => String(c.classroom || "").toLowerCase() === myClassroom.toLowerCase());
+      if (mine.length) list = mine;
+    }
+
+    tbody.innerHTML = list.length ? list.map(c => {
+      const parent = findParentForChild(c);
+      const hasAllergy = c.allergies && c.allergies.toLowerCase() !== "none";
+      return `
+        <tr>
+          <td>#${c.id}</td>
+          <td><b>${escapeHtml(c.fullName)}</b></td>
+          <td>${parent ? `${escapeHtml(parent.fullName)} (${escapeHtml(parent.phone || "—")})` : "—"}</td>
+          <td>${escapeHtml(c.classroom || "—")}</td>
+          <td>${hasAllergy ? `<span class="badge b-danger">${escapeHtml(c.allergies)}</span>` : `<span class="badge b-gray">None</span>`}</td>
+          <td>${escapeHtml(c.medicalNotes || "—")}</td>
+          <td><span class="badge b-ok">${escapeHtml(c.status || "active")}</span></td>
+        </tr>
+      `;
+    }).join("") : `<tr><td colspan="7">No students found.</td></tr>`;
+  }
+
+  function populateCaregiverChildSelect(selectId) {
+    const select = document.getElementById(selectId);
+    if (!select || !childrenCache.length) return;
+    const current = select.value;
+    select.innerHTML = childrenCache.map(c =>
+      `<option value="${escapeHtml(c.fullName)}">#${escapeHtml(c.id)} · ${escapeHtml(c.fullName)} (${escapeHtml(c.classroom || "—")})</option>`
+    ).join("");
+    if (current && [...select.options].some(o => o.value === current)) select.value = current;
+  }
+
+  // ==================== PARENT: REGISTRATION + AUTO PRICE + PARTIAL/FULL PAY ====================
+  function getActiveParentRecord() {
+    const activeName = (sessionStorage.getItem("activeUser") || "").toLowerCase();
+    const activeId = Number(sessionStorage.getItem("activeUserId")) || 0;
+    return parentsCache.find(p => (activeId && Number(p.id) === activeId) || String(p.fullName || "").toLowerCase() === activeName) || null;
+  }
+
+  async function prepareParentRegistrationPage() {
+    await syncCoreEntities();
+
+    const rec = getActiveParentRecord();
+    const activeName = sessionStorage.getItem("activeUser") || "";
+    document.getElementById("myParentId").value = rec?.id || "";
+    document.getElementById("pFullName").value = rec?.fullName || activeName;
+    document.getElementById("pPhone").value = rec?.phone || "";
+    document.getElementById("pEmail").value = rec?.email || "";
+    document.getElementById("pAddress").value = rec?.address || "";
+
+    const roomSelect = document.getElementById("pcClassroom");
+    roomSelect.innerHTML = classroomsCache.map(r => {
+      const p = formatMoney(getClassroomPrice(r.name));
+      return `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)} (${p})</option>`;
+    }).join("");
+
+    const cgSelect = document.getElementById("pcCaregiverSelect");
+    const allCg = getAllAvailableCaregivers();
+    cgSelect.innerHTML = `<option value="">-- Choose Caregiver --</option>` +
+      allCg.map(cg =>
+        `<option value="${escapeHtml(cg.fullName)}">${escapeHtml(cg.fullName)}${cg.classroom ? ` (${escapeHtml(cg.classroom)})` : ""}</option>`
+      ).join("");
+
+    toggleRegistrationPaymentFields();
+    onClassroomSelectedForParent();
+  }
+
+  function toggleRegistrationPaymentFields() {
+    const mode = document.getElementById("regPaymentOption")?.value || "now";
+    const amtWrap = document.getElementById("regPayAmountWrap");
+    const methWrap = document.getElementById("regPayMethodWrap");
+    const showPay = mode === "now";
+    if (amtWrap) amtWrap.style.display = showPay ? "block" : "none";
+    if (methWrap) methWrap.style.display = showPay ? "block" : "none";
+  }
+
+  function onClassroomSelectedForParent() {
+    const classroom = document.getElementById("pcClassroom")?.value || "";
+    const priceNum = getClassroomPrice(classroom);
+    const priceInput = document.getElementById("pcClassroomPrice");
+    if (priceInput) {
+      priceInput.value = formatMoney(priceNum);
+    }
+
+    const payAmtInput = document.getElementById("regPayAmount");
+    if (payAmtInput && document.getElementById("regPaymentOption")?.value === "now") {
+      payAmtInput.value = formatMoney(priceNum);
+    }
+
+    const cgSelect = document.getElementById("pcCaregiverSelect");
+    if (cgSelect) {
+      const allCg = getAllAvailableCaregivers();
+      const matching = allCg.find(c => String(c.classroom || "").toLowerCase() === classroom.toLowerCase());
+      if (matching) {
+        cgSelect.value = matching.fullName;
+      }
+    }
+    updateSelectedCaregiverPreview();
+  }
+
+  function updateSelectedCaregiverPreview() {
+    const box = document.getElementById("caregiverSelectionPreview");
+    const parentName = document.getElementById("pFullName")?.value.trim() || sessionStorage.getItem("activeUser") || "Parent";
+    const childName = document.getElementById("pcFullName")?.value.trim() || "Child";
+    const classroom = document.getElementById("pcClassroom")?.value || "—";
+    const totalPriceNum = getClassroomPrice(classroom);
+
+    const payOption = document.getElementById("regPaymentOption")?.value || "now";
+    const paidNowNum = payOption === "now" ? Math.max(0, Number(document.getElementById("regPayAmount")?.value) || 0) : 0;
+    const remainingNum = Math.max(0, totalPriceNum - paidNowNum);
+
+    let paymentLabel = "Unpaid";
+    if (totalPriceNum > 0 && remainingNum <= 0) paymentLabel = "Paid";
+    else if (paidNowNum > 0 && remainingNum > 0) paymentLabel = "Partial Payment";
+
+    const chosenName = document.getElementById("pcCaregiverSelect")?.value || "";
+    if (!box) return;
+
+    const allCg = getAllAvailableCaregivers();
+    const cg = allCg.find(c => c.fullName.toLowerCase() === chosenName.toLowerCase());
+    const ratingInfo = chosenName ? getAverageRatingForCaregiver(chosenName) : { avg: "No ratings yet", count: 0, reviews: [] };
+    const latestReview = ratingInfo.reviews[0];
+
+    box.innerHTML = `
+      <h4>Parent: ${escapeHtml(parentName)} · Child: ${escapeHtml(childName)} · Classroom: ${escapeHtml(classroom)}</h4>
+      <p><b>Total Price:</b> ${formatMoney(totalPriceNum)} · <b>Paid:</b> ${formatMoney(paidNowNum)} · <b>Remaining:</b> ${formatMoney(remainingNum)} · <b>Status:</b> ${escapeHtml(paymentLabel)}</p>
+      ${chosenName ? `<p><b>Selected Caregiver:</b> ${escapeHtml(chosenName)}${cg?.shift ? ` · <b>Shift:</b> ${escapeHtml(cg.shift)}` : ""}</p>` : `<p>Select a caregiver from the dropdown.</p>`}
+      ${cg?.experience ? `<p><b>Experience:</b> ${escapeHtml(cg.experience)}</p>` : ""}
+      ${cg?.bio ? `<p><b>About:</b> ${escapeHtml(cg.bio)}</p>` : ""}
+      ${chosenName ? `<p><b>Rating:</b> ⭐ ${escapeHtml(ratingInfo.avg)} (${ratingInfo.count} reviews)</p>` : ""}
+      ${latestReview ? `<p><i>Latest Review: "${escapeHtml(latestReview.comment)}" — ${escapeHtml(latestReview.parentName)}</i></p>` : ""}
+    `;
+  }
+
+  function clearParentChildForm() {
+    document.getElementById("pcFullName").value = "";
+    document.getElementById("pcBirthDate").value = "";
+    document.getElementById("pcGender").value = "M";
+    document.getElementById("pcBloodType").value = "A+";
+    document.getElementById("pcAllergies").value = "";
+    document.getElementById("pcMedicalNotes").value = "";
+  }
+
+  async function saveParentAndChildRegistration() {
+    await syncCoreEntities();
+
+    const pFullName = document.getElementById("pFullName").value.trim();
+    const pPhone = document.getElementById("pPhone").value.trim();
+    const pEmail = document.getElementById("pEmail").value.trim();
+    const pAddress = document.getElementById("pAddress").value.trim();
+
+    const cFullName = document.getElementById("pcFullName").value.trim();
+    const cBirthDate = document.getElementById("pcBirthDate").value;
+    const cGender = document.getElementById("pcGender").value;
+    const cBloodType = document.getElementById("pcBloodType").value;
+    const cAllergies = document.getElementById("pcAllergies").value.trim() || "None";
+    const cClassroom = document.getElementById("pcClassroom").value;
+    const cCaregiver = document.getElementById("pcCaregiverSelect").value;
+    const cMedicalNotes = document.getElementById("pcMedicalNotes").value.trim() || null;
+    const totalPrice = getClassroomPrice(cClassroom);
+
+    const payOption = document.getElementById("regPaymentOption")?.value || "now";
+    const regPayAmount = payOption === "now" ? Math.max(0, Number(document.getElementById("regPayAmount")?.value) || 0) : 0;
+    const regPayMethod = document.getElementById("regPayMethod")?.value || "card";
+
+    if (!pFullName) { alert("Please enter parent full name."); return; }
+    if (!cFullName) { alert("Please enter child full name."); return; }
+
+    let parent = getActiveParentRecord();
+    const existingChildrenList = String(parent?.childrenNames || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (!existingChildrenList.some(n => n.toLowerCase() === cFullName.toLowerCase())) {
+      existingChildrenList.push(cFullName);
+    }
+    const updatedChildrenNames = existingChildrenList.join(", ");
+
+    const parentPayload = {
+      id: parent?.id || 0,
+      fullName: pFullName,
+      phone: pPhone,
+      email: pEmail,
+      address: pAddress,
+      childrenNames: updatedChildrenNames
+    };
+
+    try {
+      const pRes = await fetch(parent?.id ? `${API_BASE}/parents/${parent.id}` : `${API_BASE}/parents`, {
+        method: parent?.id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parentPayload)
+      });
+
+      if (!pRes.ok) { alert("Failed to save parent info."); return; }
+
+      const savedParent = pRes.status !== 204 ? await pRes.json().catch(() => null) : null;
+      const resolvedParentId = savedParent?.id || parent?.id || null;
+      if (resolvedParentId) sessionStorage.setItem("activeUserId", String(resolvedParentId));
+      sessionStorage.setItem("activeUser", pFullName);
+      sessionStorage.setItem("parentChildren", updatedChildrenNames);
+
+      const childPayload = {
+        id: 0,
+        parentId: resolvedParentId,
+        fullName: cFullName,
+        birthDate: cBirthDate,
+        gender: cGender,
+        bloodType: cBloodType,
+        allergies: cAllergies,
+        classroom: cClassroom,
+        status: "active",
+        medicalNotes: cMedicalNotes
+      };
+
+      const cRes = await fetch(`${API_BASE}/children`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(childPayload)
+      });
+
+      if (!cRes.ok) {
+        const errText = await cRes.text();
+        alert(`Failed to save child info (${cRes.status}): ${errText}`);
+        return;
+      }
+
+      if (cCaregiver) {
+        const cgMap = getLocalJson(STORAGE_KEYS.childCaregivers, {});
+        cgMap[cFullName.toLowerCase()] = cCaregiver;
+        setLocalJson(STORAGE_KEYS.childCaregivers, cgMap);
+      }
+
+      upsertBillingRecord(cFullName, pFullName, totalPrice, regPayAmount, regPayMethod);
+      const billAfter = getBillingSummaryForChild(cFullName);
+
+      if (regPayAmount > 0) {
+        try {
+          await fetch(`${API_BASE}/payments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ childName: cFullName, amount: regPayAmount, method: regPayMethod })
+          });
+        } catch {}
+      }
+
+      clearParentChildForm();
+      await syncCoreEntities();
+      alert(
+        `Registered ${cFullName} (Parent: ${pFullName}). Total: ${formatMoney(totalPrice)} | Paid: ${formatMoney(regPayAmount)} | Remaining: ${formatMoney(billAfter.remaining)} (${billAfter.paymentType}).`
+      );
+    } catch {
+      alert("Cannot reach .NET server.");
+    }
+  }
+
+  async function linkChildToParentRecord(parentId, childName) {
+    const parent = parentsCache.find(p => Number(p.id) === Number(parentId));
+    if (!parent) return;
+    const existingList = String(parent.childrenNames || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (!existingList.some(n => n.toLowerCase() === childName.toLowerCase())) {
+      existingList.push(childName);
+    }
+    const updatedNames = existingList.join(", ");
+    sessionStorage.setItem("parentChildren", updatedNames);
+
+    await fetch(`${API_BASE}/parents/${parent.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...parent, childrenNames: updatedNames })
+    });
+  }
+
+  // ==================== PARENT: MY CHILDREN ====================
+  function getMyChildrenList() {
+    const parent = getActiveParentRecord();
+    const storedNames = (sessionStorage.getItem("parentChildren") || "")
+      .split(",")
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    return childrenCache.filter(c =>
+      (parent && Number(c.parentId) === Number(parent.id)) ||
+      storedNames.includes(String(c.fullName || "").trim().toLowerCase()) ||
+      (parent && String(parent.childrenNames || "").toLowerCase().includes(String(c.fullName || "").toLowerCase()))
+    );
+  }
+
+  async function loadParentChildrenCards() {
+    await syncCoreEntities();
+    const container = document.getElementById("guardianChildrenCards");
+    if (!container) return;
+
+    const myKids = getMyChildrenList();
+    if (!myKids.length) {
+      container.innerHTML = `<div class="panel"><p>No children linked yet. Open <b>Parent &amp; Child Info</b> from the menu to register a child.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = myKids.map((c, idx) => {
+      const cg = getCaregiverForChild(c);
+      const bill = getBillingSummaryForChild(c.fullName);
+      const att = getTodayAttendanceForChild(c.fullName);
+      const checkedOut = Boolean(att?.checkOut) || isCheckedOutNow(c.fullName);
+      const avatar = c.gender === "F" || idx % 2 === 1 ? "👧" : "👦";
+
+      let dueLabel = `<span class="badge b-ok">Paid (0.00)</span>`;
+      if (bill.remaining > 0) {
+        if (checkedOut) dueLabel = `<span class="badge b-danger">Payment Due on Check-out: ${formatMoney(bill.remaining)}</span>`;
+        else if (bill.paymentType === "Partial") dueLabel = `<span class="badge b-warn">Partial · Rem ${formatMoney(bill.remaining)}</span>`;
+        else dueLabel = `<span class="badge b-warn">Remaining: ${formatMoney(bill.remaining)}</span>`;
+      }
+
+      return `
+        <div class="card">
+          <div class="avatar">${avatar}</div>
+          <h4>${escapeHtml(c.fullName)}</h4>
+          <div class="sub">Parent: ${escapeHtml(bill.parentName)} · Classroom: ${escapeHtml(c.classroom || "—")}</div>
+          <div class="row"><span>Caregiver</span><b>${escapeHtml(cg?.fullName || "—")}</b></div>
+          <div class="row"><span>Total / Paid</span><b>${formatMoney(bill.totalPrice)} / ${formatMoney(bill.paidAmount)}</b></div>
+          <div class="row"><span>Payment</span>${dueLabel}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ==================== CAREGIVER REVIEWS ====================
+  async function prepareCaregiverReviewPage(prefillCaregiver = "", prefillChild = "") {
+    await syncCoreEntities();
+    const cgSelect = document.getElementById("revCaregiverSelect");
+    const childSelect = document.getElementById("revChildSelect");
+
+    const allCg = getAllAvailableCaregivers();
+    cgSelect.innerHTML = allCg.map(cg => `<option value="${escapeHtml(cg.fullName)}">${escapeHtml(cg.fullName)}</option>`).join("");
+
+    const myKids = getMyChildrenList();
+    const kidOptions = myKids.length ? myKids : childrenCache;
+    childSelect.innerHTML = kidOptions.map(c => `<option value="${escapeHtml(c.fullName)}">${escapeHtml(c.fullName)}</option>`).join("");
+
+    if (prefillCaregiver && [...cgSelect.options].some(o => o.value.toLowerCase() === prefillCaregiver.toLowerCase())) {
+      cgSelect.value = [...cgSelect.options].find(o => o.value.toLowerCase() === prefillCaregiver.toLowerCase()).value;
+    }
+    if (prefillChild && [...childSelect.options].some(o => o.value.toLowerCase() === prefillChild.toLowerCase())) {
+      childSelect.value = [...childSelect.options].find(o => o.value.toLowerCase() === prefillChild.toLowerCase()).value;
+    }
+
+    renderParentCaregiverReviews();
+  }
+
+  function submitCaregiverReview() {
+    const caregiverName = document.getElementById("revCaregiverSelect")?.value;
+    const childName = document.getElementById("revChildSelect")?.value || "";
+    const rating = Number(document.getElementById("revRating")?.value) || 5;
+    const comment = document.getElementById("revComment")?.value.trim();
+    const parentName = sessionStorage.getItem("activeUser") || "Parent";
+
+    if (!caregiverName || !comment) {
+      alert("Please select a caregiver and write your review.");
+      return;
+    }
+
+    const reviews = getLocalJson(STORAGE_KEYS.caregiverReviews, []);
+    reviews.unshift({
+      id: Date.now(),
+      caregiverName,
+      parentName,
+      childName,
+      rating,
+      comment,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    setLocalJson(STORAGE_KEYS.caregiverReviews, reviews);
+
+    document.getElementById("revComment").value = "";
+    renderParentCaregiverReviews();
+    alert("Review submitted!");
+  }
+
+  function renderParentCaregiverReviews() {
+    const box = document.getElementById("parentCaregiverReviewsList");
+    if (!box) return;
+    const reviews = getLocalJson(STORAGE_KEYS.caregiverReviews, []);
+    if (!reviews.length) {
+      box.innerHTML = `<p>No reviews submitted yet.</p>`;
+      return;
+    }
+    box.innerHTML = reviews.map(r => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="row">
+          <strong>Caregiver: ${escapeHtml(r.caregiverName)}</strong>
+          <span class="badge b-ok">${"⭐".repeat(Number(r.rating || 5))} (${r.rating}/5)</span>
+        </div>
+        <div class="sub">By ${escapeHtml(r.parentName)} (Child: ${escapeHtml(r.childName)}) · ${escapeHtml(r.date)}</div>
+        <p style="margin-top:8px">${escapeHtml(r.comment)}</p>
+      </div>
+    `).join("");
+  }
+
+  // ==================== CHECKOUT REVIEW FLOW ====================
+  function openCheckoutReviewBox(childName) {
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === String(childName || "").toLowerCase());
+    const cg = childObj ? getCaregiverForChild(childObj) : null;
+    const cgName = cg?.fullName || getAllAvailableCaregivers()[0]?.fullName || "Caregiver";
+
+    const box = document.getElementById("checkoutReviewBox");
+    if (!box) return;
+
+    document.getElementById("checkoutReviewTitle").textContent = `Write Check-out Review for ${cgName}`;
+    document.getElementById("coRevCaregiver").value = cgName;
+    document.getElementById("coRevChild").value = childName;
+    document.getElementById("coRevRating").value = "5";
+    document.getElementById("coRevComment").value = "";
+    box.style.display = "block";
+    box.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function saveCheckoutReview() {
+    const caregiverName = document.getElementById("coRevCaregiver")?.value || "Caregiver";
+    const childName = document.getElementById("coRevChild")?.value || "";
+    const rating = Number(document.getElementById("coRevRating")?.value) || 5;
+    const comment = document.getElementById("coRevComment")?.value.trim();
+    const parentName = sessionStorage.getItem("activeUser") || "Parent";
+
+    if (!comment) {
+      alert("Please write your review before submitting.");
+      return;
+    }
+
+    const reviews = getLocalJson(STORAGE_KEYS.caregiverReviews, []);
+    reviews.unshift({
+      id: Date.now(),
+      caregiverName,
+      parentName,
+      childName,
+      rating,
+      comment,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    setLocalJson(STORAGE_KEYS.caregiverReviews, reviews);
+
+    document.getElementById("checkoutReviewBox").style.display = "none";
+    renderParentCaregiverReviews();
+    alert("Thank you! Your check-out review has been saved.");
+  }
+
+  // ==================== REPORTS ====================
+  const REPORTS_ENDPOINT = `${API_BASE}/reports`;
+
+  async function saveDailyReport() {
+    const childName = document.getElementById("repChildSelect")?.value.trim();
+    const date = document.getElementById("repDate")?.value || new Date().toISOString().slice(0, 10);
+    const meals = document.getElementById("repMeals")?.value.trim() || "";
+    const napMinutes = Number(document.getElementById("repNap")?.value) || 0;
+    const mood = document.getElementById("repMood")?.value || "happy";
+    const notes = document.getElementById("repNotes")?.value.trim() || "";
+    const caregiverName = sessionStorage.getItem("activeUser") || "Caregiver";
+
+    if (!childName) { alert("Please select a child."); return; }
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const payload = {
+      childId: childObj?.id || 0,
+      childName,
+      caregiverName,
+      date,
+      meals,
+      napMinutes,
+      mood,
+      notes
+    };
+
+    try {
+      const res = await fetch(REPORTS_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        alert(`Failed to save report (${res.status}): ${errText}`);
+        return;
+      }
+
+      document.getElementById("repMeals").value = "";
+      document.getElementById("repNap").value = "0";
+      document.getElementById("repMood").value = "happy";
+      document.getElementById("repNotes").value = "";
+
+      alert("Daily report saved!");
+    } catch (err) {
+      alert("Error connecting to server: " + err.message);
+    }
+  }
+
+  function renderReportCard(r) {
+    const child = r.childName ?? r.ChildName ?? "Child";
+    const mood = r.mood ?? r.Mood ?? "happy";
+    const rawDate = r.date ?? r.Date ?? r.reportDate ?? "";
+    const reportDate = rawDate ? String(rawDate).slice(0, 10) : "—";
+    const meals = r.meals ?? r.Meals ?? "—";
+    const nap = r.napMinutes ?? r.NapMinutes ?? 0;
+    const notes = r.notes ?? r.Notes ?? "No additional notes.";
+
+    return `
+      <div class="card" style="margin-bottom:14px">
+        <div class="row">
+          <strong>${escapeHtml(child)}</strong>
+          <span class="badge b-ok">${escapeHtml(mood)}</span>
+        </div>
+        <div class="sub">Date: ${escapeHtml(reportDate)}</div>
+        <div class="row"><span>Meals</span><b>${escapeHtml(meals)}</b></div>
+        <div class="row"><span>Nap</span><b>${escapeHtml(nap)} mins</b></div>
+        <p style="margin-top:10px">${escapeHtml(notes)}</p>
+      </div>
+    `;
+  }
+
+  async function loadAdminReportsAndReviews() {
+    const repContainer = document.getElementById("adminReportsList");
+    const revContainer = document.getElementById("adminReviewsList");
+
+    try {
+      const res = await fetch(REPORTS_ENDPOINT);
+      const data = res.ok ? await res.json() : [];
+      const reports = Array.isArray(data) ? data : (data.items || data.data || []);
+      repContainer.innerHTML = reports.length ? reports.map(renderReportCard).join("") : `<p>No daily reports submitted yet.</p>`;
+    } catch {
+      repContainer.innerHTML = `<p>Could not load reports.</p>`;
+    }
+
+    const reviews = getLocalJson(STORAGE_KEYS.caregiverReviews, []);
+    revContainer.innerHTML = reviews.length ? reviews.map(r => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="row">
+          <strong>${escapeHtml(r.caregiverName)}</strong>
+          <span class="badge b-ok">${"⭐".repeat(Number(r.rating || 5))} (${r.rating}/5)</span>
+        </div>
+        <div class="sub">Parent: ${escapeHtml(r.parentName)} · Child: ${escapeHtml(r.childName)} · ${escapeHtml(r.date)}</div>
+        <p style="margin-top:8px">${escapeHtml(r.comment)}</p>
+      </div>
+    `).join("") : `<p>No caregiver reviews submitted yet.</p>`;
+  }
+
+  async function loadDailyReports() {
+    const container = document.getElementById("guardianReportsList");
+    if (!container) return;
+    container.innerHTML = `<p>Loading...</p>`;
+
+    try {
+      const res = await fetch(REPORTS_ENDPOINT);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      let reports = Array.isArray(data) ? data : (data.items || data.data || []);
+
+      const myKids = getMyChildrenList().map(c => c.fullName.toLowerCase());
+      if (myKids.length) {
+        const filtered = reports.filter(r => myKids.includes(String(r.childName ?? r.ChildName ?? "").toLowerCase()));
+        if (filtered.length) reports = filtered;
+      }
+
+      container.innerHTML = reports.length ? reports.map(renderReportCard).join("") : `<p>No daily reports available yet.</p>`;
+    } catch (err) {
+      container.innerHTML = `<p>Could not load daily reports: ${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  // ==================== ATTENDANCE + CHECKOUT PAYMENT TRIGGER ====================
+  const ATTENDANCE_ENDPOINT = `${API_BASE}/attendance`;
+
+  async function loadAttendance() {
+    const caregiverBody = document.getElementById("caregiverAttendanceBody");
+    const guardianBody = document.getElementById("guardianAttendanceBody");
+    const alertBox = document.getElementById("checkoutPaymentAlert");
+
+    try {
+      const res = await fetch(ATTENDANCE_ENDPOINT);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data.items || data.data || []);
+      attendanceCache = list;
+
+      if (caregiverBody) {
+        caregiverBody.innerHTML = list.length ? list.map(a => {
+          const bill = getBillingSummaryForChild(a.childName);
+          const checkedOut = Boolean(a.checkOut) || isCheckedOutNow(a.childName);
+          const statusBadge = a.checkOut
+            ? `<span class="badge b-gray">Checked out</span>`
+            : `<span class="badge b-ok">Present</span>`;
+          let payCol = `<span class="badge b-ok">Paid</span>`;
+          if (bill.remaining > 0) {
+            if (checkedOut) payCol = `<span class="badge b-danger">Payment Due (${formatMoney(bill.remaining)})</span>`;
+            else if (bill.paymentType === "Partial") payCol = `<span class="badge b-warn">Partial · Rem ${formatMoney(bill.remaining)}</span>`;
+            else payCol = `<span class="badge b-warn">Due on Check-out (${formatMoney(bill.remaining)})</span>`;
+          }
+          return `
+            <tr>
+              <td>${formatParentAndChild(bill.parentName, a.childName)}</td>
+              <td>${escapeHtml(a.checkIn || "—")}</td>
+              <td>${escapeHtml(a.checkOut || "—")}</td>
+              <td>${escapeHtml(a.pickedUpBy || "—")}</td>
+              <td>${statusBadge}</td>
+              <td>${payCol}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="6">No attendance records yet.</td></tr>`;
+      }
+
+      if (guardianBody) {
+        const myKids = getMyChildrenList().map(c => c.fullName.toLowerCase());
+        let parentList = list;
+        if (myKids.length) {
+          const filtered = list.filter(a => myKids.includes(String(a.childName || "").toLowerCase()));
+          if (filtered.length) parentList = filtered;
+        }
+
+        const dueAfterCheckout = parentList.filter(a => a.checkOut && getBillingSummaryForChild(a.childName).remaining > 0);
+        if (alertBox) {
+          if (dueAfterCheckout.length) {
+            const names = dueAfterCheckout.map(x => {
+              const b = getBillingSummaryForChild(x.childName);
+              return `${b.parentName} · ${x.childName} (Remaining: ${formatMoney(b.remaining)})`;
+            }).join(", ");
+            alertBox.style.display = "block";
+            alertBox.innerHTML = `
+              <h4>Payment Due After Check-out</h4>
+              <p>Check-out is complete for: <b>${escapeHtml(names)}</b>. Please complete payment in <b>Invoices &amp; Payment</b>.</p>
+            `;
+          } else {
+            alertBox.style.display = "none";
+          }
+        }
+
+        guardianBody.innerHTML = parentList.length ? parentList.map(a => {
+          const safeChild = escapeHtml(a.childName || "");
+          const safeJsChild = safeChild.replace(/'/g, "\\'");
+          const bill = getBillingSummaryForChild(a.childName);
+
+          let dueBadge = `<span class="badge b-ok">Paid</span>`;
+          if (bill.remaining > 0) {
+            if (a.checkOut) dueBadge = `<span class="badge b-danger">Payment Due: ${formatMoney(bill.remaining)}</span>`;
+            else if (bill.paymentType === "Partial") dueBadge = `<span class="badge b-warn">Partial · Rem ${formatMoney(bill.remaining)}</span>`;
+            else dueBadge = `<span class="badge b-warn">Due on Check-out: ${formatMoney(bill.remaining)}</span>`;
+          }
+
+          const actionButtons = a.checkOut
+            ? `
+              <button type="button" class="btn btn-sm btn-light" onclick="openCheckoutReviewBox('${safeJsChild}')">Write Review</button>
+              ${bill.remaining > 0 ? `<button type="button" class="btn btn-sm" onclick="show('g-invoices')">Pay Now</button>` : ""}
+            `
+            : `<span class="suggest-sub">Available after check-out</span>`;
+
+          return `
+            <tr>
+              <td>${escapeHtml(a.date ? String(a.date).slice(0, 10) : "—")}</td>
+              <td>${formatParentAndChild(bill.parentName, a.childName)}</td>
+              <td>${escapeHtml(a.checkIn || "—")}</td>
+              <td>${escapeHtml(a.checkOut || "—")}</td>
+              <td>${dueBadge}</td>
+              <td>${actionButtons}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="6">No attendance records yet.</td></tr>`;
+      }
+    } catch {
+      if (caregiverBody) caregiverBody.innerHTML = `<tr><td colspan="6">Could not load attendance from server.</td></tr>`;
+      if (guardianBody) guardianBody.innerHTML = `<tr><td colspan="6">Could not load attendance from server.</td></tr>`;
+    }
+  }
+
+  async function checkInChild() {
+    const childName = document.getElementById("attChildSelect")?.value.trim();
+    if (!childName) { alert("Please select a child."); return; }
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 5);
+    const dateStr = now.toISOString().slice(0, 10);
+
+    try {
+      const res = await fetch(`${ATTENDANCE_ENDPOINT}/checkin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          childId: childObj?.id || 0,
+          childName,
+          date: dateStr,
+          checkIn: timeStr
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        alert(`Check-in failed (${res.status}): ${errText || "Check API endpoint"}`);
+        return;
+      }
+      markChildCheckedOutForPayment(childName, false);
+      await loadAttendance();
+      alert(`${childName} checked in at ${timeStr}`);
+    } catch (err) {
+      alert("Error connecting to server: " + err.message);
+    }
+  }
+
+  async function checkOutChild() {
+    const childName = document.getElementById("attChildSelect")?.value.trim();
+    const pickedUpBy = document.getElementById("attPickedUpBy")?.value.trim() || "Parent";
+    if (!childName) { alert("Please select a child."); return; }
+
+    const childObj = childrenCache.find(c => String(c.fullName || "").toLowerCase() === childName.toLowerCase());
+    const openRecord = attendanceCache.find(a =>
+      String(a.childName || "").toLowerCase() === childName.toLowerCase() && !a.checkOut
+    );
+
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 5);
+    const dateStr = now.toISOString().slice(0, 10);
+
+    try {
+      const res = await fetch(`${ATTENDANCE_ENDPOINT}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: openRecord?.id || 0,
+          childId: childObj?.id || openRecord?.childId || 0,
+          childName,
+          date: dateStr,
+          checkOut: timeStr,
+          pickedUpBy
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        alert(`Check-out failed (${res.status}): ${errText || "Make sure child is checked in first."}`);
+        return;
+      }
+
+      markChildCheckedOutForPayment(childName, true);
+      const bill = getBillingSummaryForChild(childName);
+
+      document.getElementById("attPickedUpBy").value = "";
+      await loadAttendance();
+
+      if (bill.remaining > 0) {
+        alert(`${childName} checked out at ${timeStr}. Payment is now due: ${formatMoney(bill.remaining)}.`);
+      } else {
+        alert(`${childName} checked out at ${timeStr}. No balance due.`);
+      }
+    } catch (err) {
+      alert("Error connecting to server: " + err.message);
+    }
+  }
+
+  // ==================== INVOICES & PAYMENTS ====================
+  function renderBillingStatusBadge(bill, checkedOut) {
+    if (bill.remaining <= 0) return `<span class="badge b-ok">Paid</span>`;
+    if (checkedOut) return `<span class="badge b-danger">Payment Due (Checked Out)</span>`;
+    if (bill.paymentType === "Partial") return `<span class="badge b-warn">Partial Payment</span>`;
+    return `<span class="badge b-danger">Unpaid</span>`;
+  }
+
+  async function loadInvoices() {
+    await syncCoreEntities();
+    const billingMap = getLocalJson(STORAGE_KEYS.billingRecords, {});
+    const allBills = Object.values(billingMap).map(rec => getBillingSummaryForChild(rec.childName));
+
+    const adminTable = document.getElementById("adminInvoicesTable");
+    if (adminTable) {
+      adminTable.innerHTML = `
+        <tr><th>Parent &amp; Child</th><th>Attendance</th><th>Total Price</th><th>Paid</th><th>Remaining</th><th>Status</th></tr>
+        ${allBills.length ? allBills.map(b => {
+          const att = getTodayAttendanceForChild(b.childName);
+          const checkedOut = Boolean(att?.checkOut) || isCheckedOutNow(b.childName);
+          const attText = checkedOut
+            ? `<span class="badge b-warn">Checked out (${escapeHtml(att?.checkOut || "Today")})</span>`
+            : (att?.checkIn ? `<span class="badge b-ok">Present (${escapeHtml(att.checkIn)})</span>` : `<span class="badge b-gray">—</span>`);
+
+          return `
+            <tr>
+              <td>${formatParentAndChild(b.parentName, b.childName)}</td>
+              <td>${attText}</td>
+              <td><b>${formatMoney(b.totalPrice)}</b></td>
+              <td><b>${formatMoney(b.paidAmount)}</b></td>
+              <td><b>${formatMoney(b.remaining)}</b></td>
+              <td>${renderBillingStatusBadge(b, checkedOut)}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="6">No invoices yet.</td></tr>`}
+      `;
+    }
+
+    const openBills = allBills.filter(b => b.remaining > 0);
+
+    const adminSel = document.getElementById("adminInvoiceSelect");
+    if (adminSel) {
+      adminSel.innerHTML = openBills.map(b =>
+        `<option value="${escapeHtml(b.childName)}">Parent: ${escapeHtml(b.parentName)} · Child: ${escapeHtml(b.childName)} (Rem: ${formatMoney(b.remaining)})</option>`
+      ).join("");
+    }
+
+    const myKids = getMyChildrenList().map(c => c.fullName.toLowerCase());
+    const activeParent = getActiveParentRecord();
+    const parentBills = allBills.filter(b => {
+      if (myKids.length && myKids.includes(b.childName.toLowerCase())) return true;
+      if (activeParent && String(b.parentName || "").toLowerCase() === String(activeParent.fullName || "").toLowerCase()) return true;
+      return !myKids.length && !activeParent;
+    });
+
+    const dueBanner = document.getElementById("parentDueBanner");
+    const dueAfterCheckout = parentBills.filter(b => b.remaining > 0 && isCheckedOutNow(b.childName));
+
+    if (dueBanner) {
+      if (dueAfterCheckout.length) {
+        const items = dueAfterCheckout.map(b =>
+          `${b.parentName} · ${b.childName} (Remaining: ${formatMoney(b.remaining)})`
+        ).join(", ");
+        dueBanner.style.display = "block";
+        dueBanner.innerHTML = `
+          <h4>Payment Due After Check-out</h4>
+          <p>Check-out is complete and payment is due for: <b>${escapeHtml(items)}</b>.</p>
+        `;
+      } else {
+        dueBanner.style.display = "none";
+      }
+    }
+
+    const parentTable = document.querySelector("#g-invoices table");
+    if (parentTable) {
+      parentTable.innerHTML = `
+        <tr><th>Parent &amp; Child</th><th>Attendance</th><th>Total Price</th><th>Paid</th><th>Remaining</th><th>Due date</th><th>Status</th></tr>
+        ${parentBills.length ? parentBills.map(b => {
+          const att = getTodayAttendanceForChild(b.childName);
+          const checkedOut = Boolean(att?.checkOut) || isCheckedOutNow(b.childName);
+          const attLabel = checkedOut
+            ? `Checked out (${att?.checkOut || "Today"})`
+            : (att?.checkIn ? `Present (${att.checkIn})` : "—");
+          return `
+            <tr>
+              <td>${formatParentAndChild(b.parentName, b.childName)}</td>
+              <td>${escapeHtml(attLabel)}</td>
+              <td><b>${formatMoney(b.totalPrice)}</b></td>
+              <td><b>${formatMoney(b.paidAmount)}</b></td>
+              <td><b>${formatMoney(b.remaining)}</b></td>
+              <td>${escapeHtml(b.dueDate || "—")}</td>
+              <td>${renderBillingStatusBadge(b, checkedOut)}</td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="7">No invoices yet.</td></tr>`}
+      `;
+    }
+
+    const parentSel = document.getElementById("parentInvoiceSelect");
+    if (parentSel) {
+      const parentOpen = parentBills.filter(b => b.remaining > 0);
+      parentSel.innerHTML = parentOpen.map(b =>
+        `<option value="${escapeHtml(b.childName)}">Parent: ${escapeHtml(b.parentName)} · Child: ${escapeHtml(b.childName)} (Rem: ${formatMoney(b.remaining)})</option>`
+      ).join("");
+    }
+  }
+
+  async function generateInvoices() {
+    await syncCoreEntities();
+    let createdCount = 0;
+
+    childrenCache.forEach(c => {
+      const parent = findParentForChild(c);
+      const price = getClassroomPrice(c.classroom);
+      const existing = getLocalJson(STORAGE_KEYS.billingRecords, {})[String(c.fullName || "").toLowerCase()];
+      if (!existing) {
+        upsertBillingRecord(c.fullName, parent?.fullName || "—", price, 0);
+        createdCount++;
+      }
+    });
+
+    await loadInvoices();
+    await loadDashboard();
+    alert(createdCount > 0 ? `Generated ${createdCount} new invoice(s).` : "Invoices are up to date.");
+  }
+
+  async function recordPayment() {
+    const childName = document.getElementById("adminInvoiceSelect")?.value.trim();
+    const amount = Number(document.getElementById("adminPayAmount")?.value);
+    const method = document.getElementById("adminPayMethod")?.value || "cash";
+
+    if (!childName) { alert("Please select a child invoice."); return; }
+    if (!amount || amount <= 0) { alert("Please enter a valid payment amount."); return; }
+
+    const billBefore = getBillingSummaryForChild(childName);
+    addPaymentToBillingRecord(childName, billBefore.parentName, amount, method);
+
+    try {
+      await fetch(`${API_BASE}/payments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ childName, amount, method })
+      });
+    } catch {}
+
+    document.getElementById("adminPayAmount").value = "";
+    await loadInvoices();
+    await loadDashboard();
+    const billAfter = getBillingSummaryForChild(childName);
+    alert(`Payment recorded! Paid: ${formatMoney(billAfter.paidAmount)} / ${formatMoney(billAfter.totalPrice)} · Remaining: ${formatMoney(billAfter.remaining)} (${billAfter.paymentType}).`);
+  }
+
+  async function payInvoiceByParent() {
+    const childName = document.getElementById("parentInvoiceSelect")?.value.trim();
+    const amount = Number(document.getElementById("parentPayAmount")?.value);
+    const method = document.getElementById("parentPayMethod")?.value || "card";
+
+    if (!childName) { alert("No unpaid or partial invoice selected."); return; }
+    if (!amount || amount <= 0) { alert("Please enter a valid payment amount."); return; }
+
+    const billBefore = getBillingSummaryForChild(childName);
+    addPaymentToBillingRecord(childName, billBefore.parentName, amount, method);
+
+    try {
+      await fetch(`${API_BASE}/payments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ childName, amount, method })
+      });
+    } catch {}
+
+    document.getElementById("parentPayAmount").value = "";
+    await loadInvoices();
+    await loadDashboard();
+    const billAfter = getBillingSummaryForChild(childName);
+    alert(`Payment completed! Paid: ${formatMoney(billAfter.paidAmount)} / ${formatMoney(billAfter.totalPrice)} · Remaining: ${formatMoney(billAfter.remaining)} (${billAfter.paymentType}).`);
+  }
+</script>
+</body>
+</html>
